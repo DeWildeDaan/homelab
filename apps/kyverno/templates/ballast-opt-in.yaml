@@ -3,6 +3,13 @@ kind: MutatingPolicy
 metadata:
   name: ballast-opt-in
 spec:
+  # The pod rule below already covers every controller's pods. Kyverno's autogen
+  # for Deployments/Jobs/CronJobs can't rewrite the nested `Object.metadata{}`
+  # type in the expression, fails to evaluate, and (failurePolicy: fail) rejects
+  # the resource, e.g. argocd-redis-secret-init Job.
+  autogen:
+    podControllers:
+      controllers: []
   matchConstraints:
     namespaceSelector:
       matchExpressions:
