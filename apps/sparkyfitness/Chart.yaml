@@ -6,5 +6,5 @@ version: 1.0.0
 
 dependencies:
   - name: sparkyfitness
-    version: "1.6.2"  # keep in step with image.tag in values.yaml (v1.6.2); chart 1.13+ probes /api/health/ready which v1.6.2 lacks
+    version: "1.13.2"  # keep in step with image.tag in values.yaml (v1.6.2); chart 1.13+ probes /api/health/ready which v1.6.2 lacks
     repository: oci://ghcr.io/codewithcj/charts
