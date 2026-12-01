@@ -53,9 +53,8 @@ argo-cd:
         - name: extension-application-map
           env:
             - name: EXTENSION_URL
-              value: https://github.com/chezmoidotsh/argocd-extension-application-map/releases/download/v1.1.0/extension-application-map.tar
-            - name: EXTENSION_CHECKSUM_URL
-              value: https://github.com/chezmoidotsh/argocd-extension-application-map/releases/download/v1.1.0/extension-application-map_checksums.txt
+              value: https://github.com/axnic/argocd-extension-application-map/releases/download/v1.1.0/extension-application-map.tar
+            # no EXTENSION_CHECKSUM_URL: upstream checksums.txt lists "./dist/<file>", which the installer can't match
   redis:
     serviceAccount:
       create: true
