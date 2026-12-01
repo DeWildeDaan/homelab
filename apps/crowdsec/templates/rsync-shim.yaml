@@ -1,0 +1,17 @@
+# rsync hangs at exit inside the crowdsec image on the current node kernel
+# (7.0.0-44), so docker_start.sh never reaches crowdsec and the startup probe
+# kills the pod forever. docker_start.sh only calls:
+#   rsync -av --ignore-existing /staging/etc/crowdsec/* /etc/crowdsec
+# which is "copy, don't overwrite" -> cp -an. Remove once rsync works again.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: crowdsec-rsync-shim
+  namespace: crowdsec
+data:
+  rsync: |
+    #!/bin/sh
+    for dest; do :; done
+    for src; do
+      case "$src" in -*|"$dest") ;; *) cp -an "$src" "$dest" ;; esac
+    done

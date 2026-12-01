@@ -83,6 +83,17 @@ crowdsec:
       - name: COLLECTIONS
         value: "crowdsecurity/linux crowdsecurity/traefik crowdsecurity/http-cve crowdsecurity/base-http-scenarios crowdsecurity/sshd Dominic-Wagner/vaultwarden LePresidente/jellyfin"
 
+    # rsync hangs on the current node kernel, see templates/rsync-shim.yaml
+    extraVolumes:
+      - name: rsync-shim
+        configMap:
+          name: crowdsec-rsync-shim
+          defaultMode: 0755
+    extraVolumeMounts:
+      - name: rsync-shim
+        mountPath: /usr/local/bin/rsync
+        subPath: rsync
+
     resources:
       requests:
         cpu: 50m
@@ -146,11 +157,19 @@ crowdsec:
       - name: crowdsec-appsec-custom-config
         configMap:
           name: crowdsec-appsec-custom-config
+      # rsync hangs on the current node kernel, see templates/rsync-shim.yaml
+      - name: rsync-shim
+        configMap:
+          name: crowdsec-rsync-shim
+          defaultMode: 0755
 
     extraVolumeMounts:
       - name: crowdsec-appsec-custom-config
         mountPath: /etc/crowdsec/appsec-configs/custom/
         readOnly: true
+      - name: rsync-shim
+        mountPath: /usr/local/bin/rsync
+        subPath: rsync
 
     resources:
       requests:
