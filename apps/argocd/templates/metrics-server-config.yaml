@@ -50,16 +50,6 @@ data:
                             "color": "#d13212"
                           }
                         ]
-                      },
-                      {
-                        "name": "cpu_throttle",
-                        "title": "CPU throttling",
-                        "description": "Share of CPU periods in which the pod was throttled by its limit. Should stay near 0%. Pods without a CPU limit always show 0.",
-                        "graphType": "line",
-                        "metricName": "pod",
-                        "queryExpression": "100 * sum(rate(container_cpu_cfs_throttled_periods_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (pod) / sum(rate(container_cpu_cfs_periods_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (pod) or sum(rate(container_cpu_usage_seconds_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (pod) * 0",
-                        "yAxisUnit": "%",
-                        "valueRounding": 1
                       }
                     ]
                   },
@@ -177,8 +167,8 @@ data:
                     "graphs": [
                       {
                         "name": "cpu_container",
-                        "title": "CPU per container",
-                        "description": "CPU used by each container over time, in millicores.",
+                        "title": "CPU",
+                        "description": "CPU used by each container over time, in millicores. One line per container.",
                         "graphType": "line",
                         "metricName": "container",
                         "queryExpression": "1000 * sum(rate(container_cpu_usage_seconds_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (container)",
@@ -186,19 +176,9 @@ data:
                         "valueRounding": 0
                       },
                       {
-                        "name": "mem_container",
-                        "title": "Memory per container",
-                        "description": "Memory used by each container over time, in MiB.",
-                        "graphType": "line",
-                        "metricName": "container",
-                        "queryExpression": "sum(container_memory_working_set_bytes{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}) by (container) / 1024 / 1024",
-                        "yAxisUnit": "MiB",
-                        "valueRounding": 0
-                      },
-                      {
-                        "name": "cpu_pie",
+                        "name": "cpu_share",
                         "title": "CPU share",
-                        "description": "Average over the selected period, per container. Click a container in the line graph to filter.",
+                        "description": "Average per container over the selected period.",
                         "graphType": "pie",
                         "metricName": "container",
                         "queryExpression": "1000 * sum(rate(container_cpu_usage_seconds_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (container)",
@@ -206,9 +186,19 @@ data:
                         "valueRounding": 0
                       },
                       {
-                        "name": "mem_pie",
+                        "name": "mem_container",
+                        "title": "Memory",
+                        "description": "Memory used by each container over time, in MiB. One line per container.",
+                        "graphType": "line",
+                        "metricName": "container",
+                        "queryExpression": "sum(container_memory_working_set_bytes{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}) by (container) / 1024 / 1024",
+                        "yAxisUnit": "MiB",
+                        "valueRounding": 0
+                      },
+                      {
+                        "name": "mem_share",
                         "title": "Memory share",
-                        "description": "Average over the selected period, per container. Click a container in the line graph to filter.",
+                        "description": "Average per container over the selected period.",
                         "graphType": "pie",
                         "metricName": "container",
                         "queryExpression": "sum(container_memory_working_set_bytes{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}) by (container) / 1024 / 1024",
@@ -302,16 +292,6 @@ data:
                             "color": "#d13212"
                           }
                         ]
-                      },
-                      {
-                        "name": "cpu_throttle",
-                        "title": "CPU throttling",
-                        "description": "Share of CPU periods in which the pod was throttled by its limit. Should stay near 0%. Pods without a CPU limit always show 0.",
-                        "graphType": "line",
-                        "metricName": "pod",
-                        "queryExpression": "100 * sum(rate(container_cpu_cfs_throttled_periods_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (pod) / sum(rate(container_cpu_cfs_periods_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (pod) or sum(rate(container_cpu_usage_seconds_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (pod) * 0",
-                        "yAxisUnit": "%",
-                        "valueRounding": 1
                       }
                     ]
                   },
@@ -439,8 +419,8 @@ data:
                     "graphs": [
                       {
                         "name": "cpu_container",
-                        "title": "CPU per container",
-                        "description": "CPU used by each container over time, in millicores.",
+                        "title": "CPU",
+                        "description": "CPU used by each container over time, in millicores. One line per container.",
                         "graphType": "line",
                         "metricName": "container",
                         "queryExpression": "1000 * sum(rate(container_cpu_usage_seconds_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (container)",
@@ -448,19 +428,9 @@ data:
                         "valueRounding": 0
                       },
                       {
-                        "name": "mem_container",
-                        "title": "Memory per container",
-                        "description": "Memory used by each container over time, in MiB.",
-                        "graphType": "line",
-                        "metricName": "container",
-                        "queryExpression": "sum(container_memory_working_set_bytes{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}) by (container) / 1024 / 1024",
-                        "yAxisUnit": "MiB",
-                        "valueRounding": 0
-                      },
-                      {
-                        "name": "cpu_pie",
+                        "name": "cpu_share",
                         "title": "CPU share",
-                        "description": "Average over the selected period, per container. Click a container in the line graph to filter.",
+                        "description": "Average per container over the selected period.",
                         "graphType": "pie",
                         "metricName": "container",
                         "queryExpression": "1000 * sum(rate(container_cpu_usage_seconds_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (container)",
@@ -468,9 +438,19 @@ data:
                         "valueRounding": 0
                       },
                       {
-                        "name": "mem_pie",
+                        "name": "mem_container",
+                        "title": "Memory",
+                        "description": "Memory used by each container over time, in MiB. One line per container.",
+                        "graphType": "line",
+                        "metricName": "container",
+                        "queryExpression": "sum(container_memory_working_set_bytes{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}) by (container) / 1024 / 1024",
+                        "yAxisUnit": "MiB",
+                        "valueRounding": 0
+                      },
+                      {
+                        "name": "mem_share",
                         "title": "Memory share",
-                        "description": "Average over the selected period, per container. Click a container in the line graph to filter.",
+                        "description": "Average per container over the selected period.",
                         "graphType": "pie",
                         "metricName": "container",
                         "queryExpression": "sum(container_memory_working_set_bytes{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}) by (container) / 1024 / 1024",
@@ -564,16 +544,6 @@ data:
                             "color": "#d13212"
                           }
                         ]
-                      },
-                      {
-                        "name": "cpu_throttle",
-                        "title": "CPU throttling",
-                        "description": "Share of CPU periods in which the pod was throttled by its limit. Should stay near 0%. Pods without a CPU limit always show 0.",
-                        "graphType": "line",
-                        "metricName": "pod",
-                        "queryExpression": "100 * sum(rate(container_cpu_cfs_throttled_periods_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (pod) / sum(rate(container_cpu_cfs_periods_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (pod) or sum(rate(container_cpu_usage_seconds_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (pod) * 0",
-                        "yAxisUnit": "%",
-                        "valueRounding": 1
                       }
                     ]
                   },
@@ -691,8 +661,8 @@ data:
                     "graphs": [
                       {
                         "name": "cpu_container",
-                        "title": "CPU per container",
-                        "description": "CPU used by each container over time, in millicores.",
+                        "title": "CPU",
+                        "description": "CPU used by each container over time, in millicores. One line per container.",
                         "graphType": "line",
                         "metricName": "container",
                         "queryExpression": "1000 * sum(rate(container_cpu_usage_seconds_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (container)",
@@ -700,19 +670,9 @@ data:
                         "valueRounding": 0
                       },
                       {
-                        "name": "mem_container",
-                        "title": "Memory per container",
-                        "description": "Memory used by each container over time, in MiB.",
-                        "graphType": "line",
-                        "metricName": "container",
-                        "queryExpression": "sum(container_memory_working_set_bytes{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}) by (container) / 1024 / 1024",
-                        "yAxisUnit": "MiB",
-                        "valueRounding": 0
-                      },
-                      {
-                        "name": "cpu_pie",
+                        "name": "cpu_share",
                         "title": "CPU share",
-                        "description": "Average over the selected period, per container. Click a container in the line graph to filter.",
+                        "description": "Average per container over the selected period.",
                         "graphType": "pie",
                         "metricName": "container",
                         "queryExpression": "1000 * sum(rate(container_cpu_usage_seconds_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (container)",
@@ -720,9 +680,19 @@ data:
                         "valueRounding": 0
                       },
                       {
-                        "name": "mem_pie",
+                        "name": "mem_container",
+                        "title": "Memory",
+                        "description": "Memory used by each container over time, in MiB. One line per container.",
+                        "graphType": "line",
+                        "metricName": "container",
+                        "queryExpression": "sum(container_memory_working_set_bytes{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}) by (container) / 1024 / 1024",
+                        "yAxisUnit": "MiB",
+                        "valueRounding": 0
+                      },
+                      {
+                        "name": "mem_share",
                         "title": "Memory share",
-                        "description": "Average over the selected period, per container. Click a container in the line graph to filter.",
+                        "description": "Average per container over the selected period.",
                         "graphType": "pie",
                         "metricName": "container",
                         "queryExpression": "sum(container_memory_working_set_bytes{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}) by (container) / 1024 / 1024",
