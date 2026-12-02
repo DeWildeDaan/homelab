@@ -10,11 +10,15 @@ argo-cd:
       createSecret: false
     params:
       server.insecure: true
+      server.enable.proxy.extension: true
     cm:
       admin.enabled: false
       accounts.mcp: apiKey
       statusbadge.enabled: true
       url: https://argocd.home.daandewilde.be
+      extension.config.metrics: |
+        services:
+          - url: http://argocd-metrics-server.argocd.svc.cluster.local:9003
 
       oidc.config: |
         name: PocketID
@@ -34,6 +38,7 @@ argo-cd:
         p, role:mcp, applications, get, */*, allow
         p, role:mcp, applications, sync, */*, allow
         g, mcp, role:mcp
+        p, role:readonly, extensions, invoke, metrics, allow
 
   controller:
     replicas: 2
@@ -56,6 +61,12 @@ argo-cd:
               value: https://github.com/DeWildeDaan/argocd-extension-application-map/releases/download/v1.2.0/extension-application-map.tar
             - name: EXTENSION_CHECKSUM_URL
               value: https://github.com/DeWildeDaan/argocd-extension-application-map/releases/download/v1.2.0/extension-application-map_checksums.txt
+        - name: extension-metrics
+          env:
+            - name: EXTENSION_URL
+              value: https://github.com/argoproj-labs/argocd-extension-metrics/releases/download/v1.1.1/extension.tar.gz
+            - name: EXTENSION_CHECKSUM_URL
+              value: https://github.com/argoproj-labs/argocd-extension-metrics/releases/download/v1.1.1/extension_checksums.txt
         - name: extension-rollout
           env:
             - name: EXTENSION_URL

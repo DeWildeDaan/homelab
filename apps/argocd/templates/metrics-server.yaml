@@ -1,0 +1,122 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-metrics-server-configmap
+data:
+  config.json: |
+    {
+      "prometheus": {
+        "applications": [
+          {
+            "name": "default",
+            "default": true,
+            "dashboards": [
+              {
+                "groupKind": "pod",
+                "tabs": ["Golden Signal"],
+                "rows": [
+                  {
+                    "name": "pod",
+                    "title": "Pods",
+                    "tab": "Golden Signal",
+                    "graphs": [
+                      {
+                        "name": "pod_cpu",
+                        "title": "CPU",
+                        "graphType": "line",
+                        "metricName": "pod",
+                        "queryExpression": "sum(rate(container_cpu_usage_seconds_total{pod=~\"{{`{{.name}}`}}\", image!=\"\", container!=\"\"}[5m])) by (pod)"
+                      },
+                      {
+                        "name": "pod_memory",
+                        "title": "Memory",
+                        "graphType": "line",
+                        "metricName": "pod",
+                        "queryExpression": "sum(container_memory_working_set_bytes{pod=~\"{{`{{.name}}`}}\", image!=\"\", container!=\"\"}) by (pod)"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "groupKind": "deployment",
+                "tabs": ["Golden Signal"],
+                "rows": [
+                  {
+                    "name": "deployment",
+                    "title": "Pods",
+                    "tab": "Golden Signal",
+                    "graphs": [
+                      {
+                        "name": "deploy_cpu",
+                        "title": "CPU",
+                        "graphType": "line",
+                        "metricName": "pod",
+                        "queryExpression": "sum(rate(container_cpu_usage_seconds_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", image!=\"\", container!=\"\"}[5m])) by (pod)"
+                      },
+                      {
+                        "name": "deploy_memory",
+                        "title": "Memory",
+                        "graphType": "line",
+                        "metricName": "pod",
+                        "queryExpression": "sum(container_memory_working_set_bytes{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", image!=\"\", container!=\"\"}) by (pod)"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "provider": {
+          "name": "default",
+          "default": true,
+          "address": "http://prometheus-server.prometheus.svc.cluster.local:80"
+        }
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: argocd-metrics-server
+spec:
+  selector:
+    matchLabels:
+      app: argocd-metrics-server
+  template:
+    metadata:
+      labels:
+        app: argocd-metrics-server
+    spec:
+      containers:
+        - name: argocd-metrics-server
+          image: quay.io/argoprojlabs/argocd-extension-metrics:v1.1.1
+          args: ["-enableTLS=false"]
+          ports:
+            - containerPort: 9003
+              name: metrics
+          resources:
+            requests:
+              cpu: 100m
+              memory: 100Mi
+          volumeMounts:
+            - name: config-volume
+              mountPath: /app/config.json
+              subPath: config.json
+      volumes:
+        - name: config-volume
+          configMap:
+            name: argocd-metrics-server-configmap
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: argocd-metrics-server
+spec:
+  ports:
+    - name: metrics
+      port: 9003
+      targetPort: 9003
+  selector:
+    app: argocd-metrics-server
