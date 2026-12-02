@@ -59,7 +59,7 @@ spec:
         targetRevision: HEAD
         path: demo/lovely-composite
         plugin:
-          name: argocd-lovely-plugin
+          name: lovely
           env:
             # per-app override of the chart's values.yaml, no extra files needed
             - name: LOVELY_HELM_MERGE
