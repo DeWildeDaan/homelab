@@ -15,6 +15,7 @@ data:
                 "groupKind": "pod",
                 "tabs": [
                   "Resources",
+                  "Traffic",
                   "Network",
                   "Reliability"
                 ],
@@ -53,10 +54,10 @@ data:
                       {
                         "name": "cpu_throttle",
                         "title": "CPU throttling",
-                        "description": "Share of CPU periods in which the pod was throttled by its limit. Should stay near 0%.",
+                        "description": "Share of CPU periods in which the pod was throttled by its limit. Should stay near 0%. Pods without a CPU limit always show 0.",
                         "graphType": "line",
                         "metricName": "pod",
-                        "queryExpression": "100 * sum(rate(container_cpu_cfs_throttled_periods_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (pod) / sum(rate(container_cpu_cfs_periods_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (pod)",
+                        "queryExpression": "100 * sum(rate(container_cpu_cfs_throttled_periods_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (pod) / sum(rate(container_cpu_cfs_periods_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (pod) or sum(rate(container_cpu_usage_seconds_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (pod) * 0",
                         "yAxisUnit": "%",
                         "valueRounding": 1
                       }
@@ -153,7 +154,7 @@ data:
                         "description": "Restarts in the past hour that were caused by running out of memory",
                         "graphType": "line",
                         "metricName": "pod",
-                        "queryExpression": "sum(increase(kube_pod_container_status_restarts_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\"}[1h]) * on(namespace,pod,container) group_left kube_pod_container_status_last_terminated_reason{reason=\"OOMKilled\", pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\"}) by (pod)",
+                        "queryExpression": "sum(increase(kube_pod_container_status_restarts_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\"}[1h]) * on(namespace,pod,container) group_left kube_pod_container_status_last_terminated_reason{reason=\"OOMKilled\", pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\"}) by (pod) or sum(kube_pod_container_status_restarts_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\"}) by (pod) * 0",
                         "yAxisUnit": "",
                         "valueRounding": 0
                       },
@@ -168,6 +169,87 @@ data:
                         "valueRounding": 0
                       }
                     ]
+                  },
+                  {
+                    "name": "containers",
+                    "title": "Per container",
+                    "tab": "Resources",
+                    "graphs": [
+                      {
+                        "name": "cpu_pie",
+                        "title": "CPU by container",
+                        "description": "Average CPU per container over the selected period. Shows which container in the pod is doing the work.",
+                        "graphType": "pie",
+                        "metricName": "container",
+                        "queryExpression": "1000 * sum(rate(container_cpu_usage_seconds_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (container)",
+                        "yAxisUnit": "m",
+                        "valueRounding": 0
+                      },
+                      {
+                        "name": "mem_pie",
+                        "title": "Memory by container",
+                        "description": "Average memory per container over the selected period",
+                        "graphType": "pie",
+                        "metricName": "container",
+                        "queryExpression": "sum(container_memory_working_set_bytes{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}) by (container) / 1024 / 1024",
+                        "yAxisUnit": "MiB",
+                        "valueRounding": 0
+                      }
+                    ]
+                  },
+                  {
+                    "name": "anomaly",
+                    "title": "Memory behaviour",
+                    "tab": "Resources",
+                    "graphs": [
+                      {
+                        "name": "mem_anomaly",
+                        "title": "Memory trend and outliers",
+                        "description": "Memory usage with a band of expected values. Points outside the band are unusual for this pod.",
+                        "graphType": "anomaly",
+                        "metricName": "pod",
+                        "queryExpression": "sum(container_memory_working_set_bytes{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}) by (pod) / 1024 / 1024",
+                        "yAxisUnit": "MiB",
+                        "valueRounding": 0
+                      }
+                    ]
+                  },
+                  {
+                    "name": "traffic",
+                    "title": "Traffic through Traefik",
+                    "tab": "Traffic",
+                    "graphs": [
+                      {
+                        "name": "req_rate",
+                        "title": "Requests",
+                        "description": "Requests per second reaching this app via Traefik, split by response class (2xx, 3xx, 4xx, 5xx). Only apps with an IngressRoute in their own namespace have data.",
+                        "graphType": "line",
+                        "metricName": "class",
+                        "queryExpression": "sum(label_replace(rate(traefik_service_requests_total{service=~\"{{`{{.namespace}}`}}-.*\"}[5m]), \"class\", \"${1}xx\", \"code\", \"(.)..\"))  by (class)",
+                        "yAxisUnit": "req/s",
+                        "valueRounding": 2
+                      },
+                      {
+                        "name": "err_rate",
+                        "title": "Server errors",
+                        "description": "Percentage of requests answered with a 5xx. Should be 0.",
+                        "graphType": "line",
+                        "metricName": "series",
+                        "queryExpression": "label_replace(100 * sum(rate(traefik_service_requests_total{service=~\"{{`{{.namespace}}`}}-.*\", code=~\"5..\"}[5m])) / sum(rate(traefik_service_requests_total{service=~\"{{`{{.namespace}}`}}-.*\"}[5m])), \"series\", \"5xx errors\", \"\", \"\")",
+                        "yAxisUnit": "%",
+                        "valueRounding": 2
+                      },
+                      {
+                        "name": "latency",
+                        "title": "Latency",
+                        "description": "Response time seen by Traefik: median and 95th percentile.",
+                        "graphType": "line",
+                        "metricName": "series",
+                        "queryExpression": "label_replace(1000 * histogram_quantile(0.5, sum(rate(traefik_service_request_duration_seconds_bucket{service=~\"{{`{{.namespace}}`}}-.*\"}[5m])) by (le)), \"series\", \"median\", \"\", \"\") or label_replace(1000 * histogram_quantile(0.95, sum(rate(traefik_service_request_duration_seconds_bucket{service=~\"{{`{{.namespace}}`}}-.*\"}[5m])) by (le)), \"series\", \"95th percentile\", \"\", \"\")",
+                        "yAxisUnit": "ms",
+                        "valueRounding": 0
+                      }
+                    ]
                   }
                 ]
               },
@@ -175,6 +257,7 @@ data:
                 "groupKind": "deployment",
                 "tabs": [
                   "Resources",
+                  "Traffic",
                   "Network",
                   "Reliability"
                 ],
@@ -213,10 +296,10 @@ data:
                       {
                         "name": "cpu_throttle",
                         "title": "CPU throttling",
-                        "description": "Share of CPU periods in which the pod was throttled by its limit. Should stay near 0%.",
+                        "description": "Share of CPU periods in which the pod was throttled by its limit. Should stay near 0%. Pods without a CPU limit always show 0.",
                         "graphType": "line",
                         "metricName": "pod",
-                        "queryExpression": "100 * sum(rate(container_cpu_cfs_throttled_periods_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (pod) / sum(rate(container_cpu_cfs_periods_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (pod)",
+                        "queryExpression": "100 * sum(rate(container_cpu_cfs_throttled_periods_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (pod) / sum(rate(container_cpu_cfs_periods_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (pod) or sum(rate(container_cpu_usage_seconds_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (pod) * 0",
                         "yAxisUnit": "%",
                         "valueRounding": 1
                       }
@@ -323,7 +406,7 @@ data:
                         "description": "Restarts in the past hour that were caused by running out of memory",
                         "graphType": "line",
                         "metricName": "pod",
-                        "queryExpression": "sum(increase(kube_pod_container_status_restarts_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\"}[1h]) * on(namespace,pod,container) group_left kube_pod_container_status_last_terminated_reason{reason=\"OOMKilled\", pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\"}) by (pod)",
+                        "queryExpression": "sum(increase(kube_pod_container_status_restarts_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\"}[1h]) * on(namespace,pod,container) group_left kube_pod_container_status_last_terminated_reason{reason=\"OOMKilled\", pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\"}) by (pod) or sum(kube_pod_container_status_restarts_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\"}) by (pod) * 0",
                         "yAxisUnit": "",
                         "valueRounding": 0
                       },
@@ -338,6 +421,87 @@ data:
                         "valueRounding": 0
                       }
                     ]
+                  },
+                  {
+                    "name": "containers",
+                    "title": "Per container",
+                    "tab": "Resources",
+                    "graphs": [
+                      {
+                        "name": "cpu_pie",
+                        "title": "CPU by container",
+                        "description": "Average CPU per container over the selected period. Shows which container in the pod is doing the work.",
+                        "graphType": "pie",
+                        "metricName": "container",
+                        "queryExpression": "1000 * sum(rate(container_cpu_usage_seconds_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (container)",
+                        "yAxisUnit": "m",
+                        "valueRounding": 0
+                      },
+                      {
+                        "name": "mem_pie",
+                        "title": "Memory by container",
+                        "description": "Average memory per container over the selected period",
+                        "graphType": "pie",
+                        "metricName": "container",
+                        "queryExpression": "sum(container_memory_working_set_bytes{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}) by (container) / 1024 / 1024",
+                        "yAxisUnit": "MiB",
+                        "valueRounding": 0
+                      }
+                    ]
+                  },
+                  {
+                    "name": "anomaly",
+                    "title": "Memory behaviour",
+                    "tab": "Resources",
+                    "graphs": [
+                      {
+                        "name": "mem_anomaly",
+                        "title": "Memory trend and outliers",
+                        "description": "Memory usage with a band of expected values. Points outside the band are unusual for this pod.",
+                        "graphType": "anomaly",
+                        "metricName": "pod",
+                        "queryExpression": "sum(container_memory_working_set_bytes{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}) by (pod) / 1024 / 1024",
+                        "yAxisUnit": "MiB",
+                        "valueRounding": 0
+                      }
+                    ]
+                  },
+                  {
+                    "name": "traffic",
+                    "title": "Traffic through Traefik",
+                    "tab": "Traffic",
+                    "graphs": [
+                      {
+                        "name": "req_rate",
+                        "title": "Requests",
+                        "description": "Requests per second reaching this app via Traefik, split by response class (2xx, 3xx, 4xx, 5xx). Only apps with an IngressRoute in their own namespace have data.",
+                        "graphType": "line",
+                        "metricName": "class",
+                        "queryExpression": "sum(label_replace(rate(traefik_service_requests_total{service=~\"{{`{{.namespace}}`}}-.*\"}[5m]), \"class\", \"${1}xx\", \"code\", \"(.)..\"))  by (class)",
+                        "yAxisUnit": "req/s",
+                        "valueRounding": 2
+                      },
+                      {
+                        "name": "err_rate",
+                        "title": "Server errors",
+                        "description": "Percentage of requests answered with a 5xx. Should be 0.",
+                        "graphType": "line",
+                        "metricName": "series",
+                        "queryExpression": "label_replace(100 * sum(rate(traefik_service_requests_total{service=~\"{{`{{.namespace}}`}}-.*\", code=~\"5..\"}[5m])) / sum(rate(traefik_service_requests_total{service=~\"{{`{{.namespace}}`}}-.*\"}[5m])), \"series\", \"5xx errors\", \"\", \"\")",
+                        "yAxisUnit": "%",
+                        "valueRounding": 2
+                      },
+                      {
+                        "name": "latency",
+                        "title": "Latency",
+                        "description": "Response time seen by Traefik: median and 95th percentile.",
+                        "graphType": "line",
+                        "metricName": "series",
+                        "queryExpression": "label_replace(1000 * histogram_quantile(0.5, sum(rate(traefik_service_request_duration_seconds_bucket{service=~\"{{`{{.namespace}}`}}-.*\"}[5m])) by (le)), \"series\", \"median\", \"\", \"\") or label_replace(1000 * histogram_quantile(0.95, sum(rate(traefik_service_request_duration_seconds_bucket{service=~\"{{`{{.namespace}}`}}-.*\"}[5m])) by (le)), \"series\", \"95th percentile\", \"\", \"\")",
+                        "yAxisUnit": "ms",
+                        "valueRounding": 0
+                      }
+                    ]
                   }
                 ]
               },
@@ -345,6 +509,7 @@ data:
                 "groupKind": "rollout",
                 "tabs": [
                   "Resources",
+                  "Traffic",
                   "Network",
                   "Reliability"
                 ],
@@ -383,10 +548,10 @@ data:
                       {
                         "name": "cpu_throttle",
                         "title": "CPU throttling",
-                        "description": "Share of CPU periods in which the pod was throttled by its limit. Should stay near 0%.",
+                        "description": "Share of CPU periods in which the pod was throttled by its limit. Should stay near 0%. Pods without a CPU limit always show 0.",
                         "graphType": "line",
                         "metricName": "pod",
-                        "queryExpression": "100 * sum(rate(container_cpu_cfs_throttled_periods_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (pod) / sum(rate(container_cpu_cfs_periods_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (pod)",
+                        "queryExpression": "100 * sum(rate(container_cpu_cfs_throttled_periods_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (pod) / sum(rate(container_cpu_cfs_periods_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (pod) or sum(rate(container_cpu_usage_seconds_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (pod) * 0",
                         "yAxisUnit": "%",
                         "valueRounding": 1
                       }
@@ -483,7 +648,7 @@ data:
                         "description": "Restarts in the past hour that were caused by running out of memory",
                         "graphType": "line",
                         "metricName": "pod",
-                        "queryExpression": "sum(increase(kube_pod_container_status_restarts_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\"}[1h]) * on(namespace,pod,container) group_left kube_pod_container_status_last_terminated_reason{reason=\"OOMKilled\", pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\"}) by (pod)",
+                        "queryExpression": "sum(increase(kube_pod_container_status_restarts_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\"}[1h]) * on(namespace,pod,container) group_left kube_pod_container_status_last_terminated_reason{reason=\"OOMKilled\", pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\"}) by (pod) or sum(kube_pod_container_status_restarts_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\"}) by (pod) * 0",
                         "yAxisUnit": "",
                         "valueRounding": 0
                       },
@@ -495,6 +660,87 @@ data:
                         "metricName": "pod",
                         "queryExpression": "sum(kube_pod_status_ready{condition=\"true\", pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\"}) by (pod)",
                         "yAxisUnit": "",
+                        "valueRounding": 0
+                      }
+                    ]
+                  },
+                  {
+                    "name": "containers",
+                    "title": "Per container",
+                    "tab": "Resources",
+                    "graphs": [
+                      {
+                        "name": "cpu_pie",
+                        "title": "CPU by container",
+                        "description": "Average CPU per container over the selected period. Shows which container in the pod is doing the work.",
+                        "graphType": "pie",
+                        "metricName": "container",
+                        "queryExpression": "1000 * sum(rate(container_cpu_usage_seconds_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (container)",
+                        "yAxisUnit": "m",
+                        "valueRounding": 0
+                      },
+                      {
+                        "name": "mem_pie",
+                        "title": "Memory by container",
+                        "description": "Average memory per container over the selected period",
+                        "graphType": "pie",
+                        "metricName": "container",
+                        "queryExpression": "sum(container_memory_working_set_bytes{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}) by (container) / 1024 / 1024",
+                        "yAxisUnit": "MiB",
+                        "valueRounding": 0
+                      }
+                    ]
+                  },
+                  {
+                    "name": "anomaly",
+                    "title": "Memory behaviour",
+                    "tab": "Resources",
+                    "graphs": [
+                      {
+                        "name": "mem_anomaly",
+                        "title": "Memory trend and outliers",
+                        "description": "Memory usage with a band of expected values. Points outside the band are unusual for this pod.",
+                        "graphType": "anomaly",
+                        "metricName": "pod",
+                        "queryExpression": "sum(container_memory_working_set_bytes{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}) by (pod) / 1024 / 1024",
+                        "yAxisUnit": "MiB",
+                        "valueRounding": 0
+                      }
+                    ]
+                  },
+                  {
+                    "name": "traffic",
+                    "title": "Traffic through Traefik",
+                    "tab": "Traffic",
+                    "graphs": [
+                      {
+                        "name": "req_rate",
+                        "title": "Requests",
+                        "description": "Requests per second reaching this app via Traefik, split by response class (2xx, 3xx, 4xx, 5xx). Only apps with an IngressRoute in their own namespace have data.",
+                        "graphType": "line",
+                        "metricName": "class",
+                        "queryExpression": "sum(label_replace(rate(traefik_service_requests_total{service=~\"{{`{{.namespace}}`}}-.*\"}[5m]), \"class\", \"${1}xx\", \"code\", \"(.)..\"))  by (class)",
+                        "yAxisUnit": "req/s",
+                        "valueRounding": 2
+                      },
+                      {
+                        "name": "err_rate",
+                        "title": "Server errors",
+                        "description": "Percentage of requests answered with a 5xx. Should be 0.",
+                        "graphType": "line",
+                        "metricName": "series",
+                        "queryExpression": "label_replace(100 * sum(rate(traefik_service_requests_total{service=~\"{{`{{.namespace}}`}}-.*\", code=~\"5..\"}[5m])) / sum(rate(traefik_service_requests_total{service=~\"{{`{{.namespace}}`}}-.*\"}[5m])), \"series\", \"5xx errors\", \"\", \"\")",
+                        "yAxisUnit": "%",
+                        "valueRounding": 2
+                      },
+                      {
+                        "name": "latency",
+                        "title": "Latency",
+                        "description": "Response time seen by Traefik: median and 95th percentile.",
+                        "graphType": "line",
+                        "metricName": "series",
+                        "queryExpression": "label_replace(1000 * histogram_quantile(0.5, sum(rate(traefik_service_request_duration_seconds_bucket{service=~\"{{`{{.namespace}}`}}-.*\"}[5m])) by (le)), \"series\", \"median\", \"\", \"\") or label_replace(1000 * histogram_quantile(0.95, sum(rate(traefik_service_request_duration_seconds_bucket{service=~\"{{`{{.namespace}}`}}-.*\"}[5m])) by (le)), \"series\", \"95th percentile\", \"\", \"\")",
+                        "yAxisUnit": "ms",
                         "valueRounding": 0
                       }
                     ]
