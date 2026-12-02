@@ -176,9 +176,29 @@ data:
                     "tab": "Resources",
                     "graphs": [
                       {
+                        "name": "cpu_container",
+                        "title": "CPU per container",
+                        "description": "CPU used by each container over time, in millicores.",
+                        "graphType": "line",
+                        "metricName": "container",
+                        "queryExpression": "1000 * sum(rate(container_cpu_usage_seconds_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (container)",
+                        "yAxisUnit": "m",
+                        "valueRounding": 0
+                      },
+                      {
+                        "name": "mem_container",
+                        "title": "Memory per container",
+                        "description": "Memory used by each container over time, in MiB.",
+                        "graphType": "line",
+                        "metricName": "container",
+                        "queryExpression": "sum(container_memory_working_set_bytes{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}) by (container) / 1024 / 1024",
+                        "yAxisUnit": "MiB",
+                        "valueRounding": 0
+                      },
+                      {
                         "name": "cpu_pie",
-                        "title": "CPU by container",
-                        "description": "Average CPU per container over the selected period. Shows which container in the pod is doing the work.",
+                        "title": "CPU share",
+                        "description": "Average over the selected period, per container. Click a container in the line graph to filter.",
                         "graphType": "pie",
                         "metricName": "container",
                         "queryExpression": "1000 * sum(rate(container_cpu_usage_seconds_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (container)",
@@ -187,28 +207,11 @@ data:
                       },
                       {
                         "name": "mem_pie",
-                        "title": "Memory by container",
-                        "description": "Average memory per container over the selected period",
+                        "title": "Memory share",
+                        "description": "Average over the selected period, per container. Click a container in the line graph to filter.",
                         "graphType": "pie",
                         "metricName": "container",
                         "queryExpression": "sum(container_memory_working_set_bytes{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}) by (container) / 1024 / 1024",
-                        "yAxisUnit": "MiB",
-                        "valueRounding": 0
-                      }
-                    ]
-                  },
-                  {
-                    "name": "anomaly",
-                    "title": "Memory behaviour",
-                    "tab": "Resources",
-                    "graphs": [
-                      {
-                        "name": "mem_anomaly",
-                        "title": "Memory trend and outliers",
-                        "description": "Memory usage with a band of expected values. Points outside the band are unusual for this pod.",
-                        "graphType": "anomaly",
-                        "metricName": "pod",
-                        "queryExpression": "sum(container_memory_working_set_bytes{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}) by (pod) / 1024 / 1024",
                         "yAxisUnit": "MiB",
                         "valueRounding": 0
                       }
@@ -251,6 +254,13 @@ data:
                       }
                     ]
                   }
+                ],
+                "intervals": [
+                  "15m",
+                  "1h",
+                  "6h",
+                  "24h",
+                  "7d"
                 ]
               },
               {
@@ -428,9 +438,29 @@ data:
                     "tab": "Resources",
                     "graphs": [
                       {
+                        "name": "cpu_container",
+                        "title": "CPU per container",
+                        "description": "CPU used by each container over time, in millicores.",
+                        "graphType": "line",
+                        "metricName": "container",
+                        "queryExpression": "1000 * sum(rate(container_cpu_usage_seconds_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (container)",
+                        "yAxisUnit": "m",
+                        "valueRounding": 0
+                      },
+                      {
+                        "name": "mem_container",
+                        "title": "Memory per container",
+                        "description": "Memory used by each container over time, in MiB.",
+                        "graphType": "line",
+                        "metricName": "container",
+                        "queryExpression": "sum(container_memory_working_set_bytes{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}) by (container) / 1024 / 1024",
+                        "yAxisUnit": "MiB",
+                        "valueRounding": 0
+                      },
+                      {
                         "name": "cpu_pie",
-                        "title": "CPU by container",
-                        "description": "Average CPU per container over the selected period. Shows which container in the pod is doing the work.",
+                        "title": "CPU share",
+                        "description": "Average over the selected period, per container. Click a container in the line graph to filter.",
                         "graphType": "pie",
                         "metricName": "container",
                         "queryExpression": "1000 * sum(rate(container_cpu_usage_seconds_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (container)",
@@ -439,28 +469,11 @@ data:
                       },
                       {
                         "name": "mem_pie",
-                        "title": "Memory by container",
-                        "description": "Average memory per container over the selected period",
+                        "title": "Memory share",
+                        "description": "Average over the selected period, per container. Click a container in the line graph to filter.",
                         "graphType": "pie",
                         "metricName": "container",
                         "queryExpression": "sum(container_memory_working_set_bytes{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}) by (container) / 1024 / 1024",
-                        "yAxisUnit": "MiB",
-                        "valueRounding": 0
-                      }
-                    ]
-                  },
-                  {
-                    "name": "anomaly",
-                    "title": "Memory behaviour",
-                    "tab": "Resources",
-                    "graphs": [
-                      {
-                        "name": "mem_anomaly",
-                        "title": "Memory trend and outliers",
-                        "description": "Memory usage with a band of expected values. Points outside the band are unusual for this pod.",
-                        "graphType": "anomaly",
-                        "metricName": "pod",
-                        "queryExpression": "sum(container_memory_working_set_bytes{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}) by (pod) / 1024 / 1024",
                         "yAxisUnit": "MiB",
                         "valueRounding": 0
                       }
@@ -503,6 +516,13 @@ data:
                       }
                     ]
                   }
+                ],
+                "intervals": [
+                  "15m",
+                  "1h",
+                  "6h",
+                  "24h",
+                  "7d"
                 ]
               },
               {
@@ -670,9 +690,29 @@ data:
                     "tab": "Resources",
                     "graphs": [
                       {
+                        "name": "cpu_container",
+                        "title": "CPU per container",
+                        "description": "CPU used by each container over time, in millicores.",
+                        "graphType": "line",
+                        "metricName": "container",
+                        "queryExpression": "1000 * sum(rate(container_cpu_usage_seconds_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (container)",
+                        "yAxisUnit": "m",
+                        "valueRounding": 0
+                      },
+                      {
+                        "name": "mem_container",
+                        "title": "Memory per container",
+                        "description": "Memory used by each container over time, in MiB.",
+                        "graphType": "line",
+                        "metricName": "container",
+                        "queryExpression": "sum(container_memory_working_set_bytes{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}) by (container) / 1024 / 1024",
+                        "yAxisUnit": "MiB",
+                        "valueRounding": 0
+                      },
+                      {
                         "name": "cpu_pie",
-                        "title": "CPU by container",
-                        "description": "Average CPU per container over the selected period. Shows which container in the pod is doing the work.",
+                        "title": "CPU share",
+                        "description": "Average over the selected period, per container. Click a container in the line graph to filter.",
                         "graphType": "pie",
                         "metricName": "container",
                         "queryExpression": "1000 * sum(rate(container_cpu_usage_seconds_total{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}[5m])) by (container)",
@@ -681,28 +721,11 @@ data:
                       },
                       {
                         "name": "mem_pie",
-                        "title": "Memory by container",
-                        "description": "Average memory per container over the selected period",
+                        "title": "Memory share",
+                        "description": "Average over the selected period, per container. Click a container in the line graph to filter.",
                         "graphType": "pie",
                         "metricName": "container",
                         "queryExpression": "sum(container_memory_working_set_bytes{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}) by (container) / 1024 / 1024",
-                        "yAxisUnit": "MiB",
-                        "valueRounding": 0
-                      }
-                    ]
-                  },
-                  {
-                    "name": "anomaly",
-                    "title": "Memory behaviour",
-                    "tab": "Resources",
-                    "graphs": [
-                      {
-                        "name": "mem_anomaly",
-                        "title": "Memory trend and outliers",
-                        "description": "Memory usage with a band of expected values. Points outside the band are unusual for this pod.",
-                        "graphType": "anomaly",
-                        "metricName": "pod",
-                        "queryExpression": "sum(container_memory_working_set_bytes{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}) by (pod) / 1024 / 1024",
                         "yAxisUnit": "MiB",
                         "valueRounding": 0
                       }
@@ -745,6 +768,13 @@ data:
                       }
                     ]
                   }
+                ],
+                "intervals": [
+                  "15m",
+                  "1h",
+                  "6h",
+                  "24h",
+                  "7d"
                 ]
               }
             ]
