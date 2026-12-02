@@ -1,0 +1,7 @@
+# second sub-application: plain yaml in a sibling dir, same Argo app
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: db-config
+data:
+  stamp: "NOT preprocessed"   # rewritten by the LOVELY_PREPROCESSORS yq command

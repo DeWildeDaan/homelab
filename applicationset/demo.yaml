@@ -66,6 +66,55 @@ spec:
               value: 'replicaCount: {{.replicas}}'
             - name: LOVELY_HELM_NAME
               value: '{{.name}}'
+            # json6902 patch on the kustomization.yaml
+            - name: LOVELY_KUSTOMIZE_PATCH
+              value: |
+                - {op: add, path: /commonAnnotations, value: {lovely-env: '{{.name}}'}}
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: '{{.name}}'
+      syncPolicy:
+        automated: {prune: true, selfHeal: true}
+        syncOptions: [CreateNamespace=true]
+---
+# One app = several sub-applications (web/ helm chart + db-config/ plain yaml), plus
+# values-file selection, json6902 patches and a preprocessor, all via env vars.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: demo-lovely-multi
+  namespace: argocd
+spec:
+  goTemplate: true
+  generators:
+    - list:
+        elements:
+          - {name: demo-lovely-multi}
+  template:
+    metadata:
+      name: '{{.name}}'
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/DeWildeDaan/homelab
+        targetRevision: HEAD
+        path: demo/lovely-multi
+        plugin:
+          name: lovely
+          env:
+            - name: LOVELY_HELM_NAME
+              value: '{{.name}}'
+            # pick another values file than values.yaml
+            - name: LOVELY_HELM_VALUES
+              value: values-prod.yaml
+            # json6902 patch on that values file (runs after selection: 5 -> 2 replicas)
+            - name: LOVELY_HELM_PATCH
+              value: |
+                - {op: replace, path: /replicaCount, value: 2}
+            # runs (bash -c) in every sub-application before rendering
+            - name: LOVELY_PREPROCESSORS
+              value: |
+                [ -f configmap.yaml ] && yq -i '.data.stamp = "preprocessed by lovely"' configmap.yaml || true
       destination:
         server: https://kubernetes.default.svc
         namespace: '{{.name}}'

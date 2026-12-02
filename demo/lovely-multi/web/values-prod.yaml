@@ -1,0 +1,3 @@
+# selected via LOVELY_HELM_VALUES instead of the default values.yaml
+replicaCount: 5
+message: "values-prod.yaml"
