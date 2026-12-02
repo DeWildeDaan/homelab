@@ -1,0 +1,19 @@
+# Native Argo CD: kustomize inflates the helm chart itself (needs kustomize.buildOptions: --enable-helm
+# in argocd-cm). Compare with demo/lovely-composite: same result, but here we need
+#  - a copy of the chart under charts/ (kustomize can't load a chart outside its own dir)
+#  - helmCharts boilerplate + inline values (no per-app env override; one dir per environment)
+#  - a cluster-wide argocd-cm change
+helmGlobals:
+  chartHome: charts
+helmCharts:
+  - name: lovely-composite
+    releaseName: demo-native
+    valuesInline:
+      replicaCount: 3
+resources:
+  - extra-configmap.yaml
+labels:
+  - pairs: {demo: native}
+    includeSelectors: false
+commonAnnotations:
+  lovely-env: demo-native

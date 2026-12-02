@@ -13,6 +13,7 @@ argo-cd:
       server.enable.proxy.extension: true
     cm:
       admin.enabled: false
+      kustomize.buildOptions: --enable-helm # needed for the native helm+kustomize demo
       accounts.mcp: apiKey
       statusbadge.enabled: true
       url: https://argocd.home.daandewilde.be

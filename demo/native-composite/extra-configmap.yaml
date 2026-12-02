@@ -1,0 +1,7 @@
+# plain yaml, merged into the same app by kustomize (lovely feature: helm + kustomize + extra yaml)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: extra-plain-yaml
+data:
+  note: "I am not part of the helm chart"
