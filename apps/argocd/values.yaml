@@ -60,6 +60,23 @@ argo-cd:
           env:
             - name: EXTENSION_URL
               value: https://github.com/argoproj-labs/rollout-extension/releases/download/v0.4.1/extension.tar
+  repoServer:
+    volumes:
+      - name: lovely-tmp
+        emptyDir: {}
+    extraContainers:
+      - name: lovely-plugin
+        image: ghcr.io/crumbhole/lovely:v2.0.0
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 999
+        volumeMounts:
+          - mountPath: /var/run/argocd
+            name: var-files
+          - mountPath: /home/argocd/cmp-server/plugins
+            name: plugins
+          - mountPath: /tmp
+            name: lovely-tmp
   redis:
     serviceAccount:
       create: true
