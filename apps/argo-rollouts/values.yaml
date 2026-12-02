@@ -1,0 +1,2 @@
+argo-rollouts:
+  installCRDs: true

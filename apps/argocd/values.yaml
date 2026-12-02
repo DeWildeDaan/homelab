@@ -56,6 +56,10 @@ argo-cd:
               value: https://github.com/DeWildeDaan/argocd-extension-application-map/releases/download/v1.2.0/extension-application-map.tar
             - name: EXTENSION_CHECKSUM_URL
               value: https://github.com/DeWildeDaan/argocd-extension-application-map/releases/download/v1.2.0/extension-application-map_checksums.txt
+        - name: extension-rollout
+          env:
+            - name: EXTENSION_URL
+              value: https://github.com/argoproj-labs/rollout-extension/releases/download/v0.4.1/extension.tar
   redis:
     serviceAccount:
       create: true

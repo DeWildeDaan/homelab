@@ -1,0 +1,10 @@
+apiVersion: v2
+name: argo-rollouts
+description: Argo Rollouts controller
+type: application
+version: 1.0.0
+
+dependencies:
+  - name: argo-rollouts
+    version: "2.43.12"
+    repository: https://argoproj.github.io/argo-helm
