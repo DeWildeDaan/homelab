@@ -1,0 +1,6 @@
+# helm output is added automatically by lovely; kustomize then adds a resource + labels it all
+resources:
+  - extra-configmap.yaml
+labels:
+  - pairs: {demo: lovely}
+    includeSelectors: false

@@ -1,0 +1,4 @@
+strategy: canary # canary | blueGreen
+# Change tag (blue -> yellow -> red -> green ...) to trigger a new rollout
+image: argoproj/rollouts-demo:blue
+replicas: 5

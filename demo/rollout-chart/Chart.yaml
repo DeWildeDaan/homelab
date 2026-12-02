@@ -1,0 +1,4 @@
+apiVersion: v2
+name: rollout-demo
+description: Argo Rollouts demo (canary or blueGreen)
+version: 0.1.0

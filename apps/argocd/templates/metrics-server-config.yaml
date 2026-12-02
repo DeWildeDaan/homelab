@@ -17,7 +17,8 @@ data:
                   "Resources",
                   "Traffic",
                   "Network",
-                  "Reliability"
+                  "Reliability",
+                  "Anomaly"
                 ],
                 "rows": [
                   {
@@ -243,6 +244,23 @@ data:
                         "valueRounding": 0
                       }
                     ]
+                  },
+                  {
+                    "name": "anomaly",
+                    "title": "Memory anomaly",
+                    "tab": "Anomaly",
+                    "graphs": [
+                      {
+                        "name": "mem_anomaly",
+                        "title": "Memory",
+                        "description": "Experimental anomaly view of memory usage.",
+                        "graphType": "anomaly",
+                        "metricName": "pod",
+                        "queryExpression": "sum(container_memory_working_set_bytes{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}) by (pod) / 1024 / 1024",
+                        "yAxisUnit": "MiB",
+                        "valueRounding": 0
+                      }
+                    ]
                   }
                 ],
                 "intervals": [
@@ -259,7 +277,8 @@ data:
                   "Resources",
                   "Traffic",
                   "Network",
-                  "Reliability"
+                  "Reliability",
+                  "Anomaly"
                 ],
                 "rows": [
                   {
@@ -495,6 +514,23 @@ data:
                         "valueRounding": 0
                       }
                     ]
+                  },
+                  {
+                    "name": "anomaly",
+                    "title": "Memory anomaly",
+                    "tab": "Anomaly",
+                    "graphs": [
+                      {
+                        "name": "mem_anomaly",
+                        "title": "Memory",
+                        "description": "Experimental anomaly view of memory usage.",
+                        "graphType": "anomaly",
+                        "metricName": "pod",
+                        "queryExpression": "sum(container_memory_working_set_bytes{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}) by (pod) / 1024 / 1024",
+                        "yAxisUnit": "MiB",
+                        "valueRounding": 0
+                      }
+                    ]
                   }
                 ],
                 "intervals": [
@@ -511,7 +547,8 @@ data:
                   "Resources",
                   "Traffic",
                   "Network",
-                  "Reliability"
+                  "Reliability",
+                  "Anomaly"
                 ],
                 "rows": [
                   {
@@ -734,6 +771,23 @@ data:
                         "metricName": "series",
                         "queryExpression": "label_replace(1000 * histogram_quantile(0.5, sum(rate(traefik_service_request_duration_seconds_bucket{service=~\"{{`{{.namespace}}`}}-.*\"}[5m])) by (le)), \"series\", \"median\", \"\", \"\") or label_replace(1000 * histogram_quantile(0.95, sum(rate(traefik_service_request_duration_seconds_bucket{service=~\"{{`{{.namespace}}`}}-.*\"}[5m])) by (le)), \"series\", \"95th percentile\", \"\", \"\")",
                         "yAxisUnit": "ms",
+                        "valueRounding": 0
+                      }
+                    ]
+                  },
+                  {
+                    "name": "anomaly",
+                    "title": "Memory anomaly",
+                    "tab": "Anomaly",
+                    "graphs": [
+                      {
+                        "name": "mem_anomaly",
+                        "title": "Memory",
+                        "description": "Experimental anomaly view of memory usage.",
+                        "graphType": "anomaly",
+                        "metricName": "pod",
+                        "queryExpression": "sum(container_memory_working_set_bytes{pod=~\"{{`{{.name}}`}}\", namespace=\"{{`{{.namespace}}`}}\", container!=\"\", container!=\"POD\", image!=\"\"}) by (pod) / 1024 / 1024",
+                        "yAxisUnit": "MiB",
                         "valueRounding": 0
                       }
                     ]
