@@ -36,6 +36,7 @@ argo-cd:
           - groups
 
     rbac:
+      scopes: "[groups, email]" # ephemeral-access grants roles to the user's email
       policy.default: role:readonly
       policy.csv: |
         g, admin, role:admin
