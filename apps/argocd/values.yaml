@@ -61,12 +61,6 @@ argo-cd:
               value: https://github.com/DeWildeDaan/argo-trivy-insights/releases/latest/download/extension-trivy-insights.tar.gz
             - name: EXTENSION_CHECKSUM_URL
               value: https://github.com/DeWildeDaan/argo-trivy-insights/releases/latest/download/extension-trivy-insights_checksums.txt
-        - name: extension-application-map
-          env:
-            - name: EXTENSION_URL
-              value: https://github.com/DeWildeDaan/argocd-extension-application-map/releases/download/v1.2.0/extension-application-map.tar
-            - name: EXTENSION_CHECKSUM_URL
-              value: https://github.com/DeWildeDaan/argocd-extension-application-map/releases/download/v1.2.0/extension-application-map_checksums.txt
         - name: extension-metrics
           env:
             - name: EXTENSION_URL
