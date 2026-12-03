@@ -17,6 +17,9 @@ argo-cd:
       accounts.mcp: apiKey
       statusbadge.enabled: true
       url: https://argocd.home.daandewilde.be
+      extension.config.ephemeral: |
+        services:
+          - url: http://backend.argocd-ephemeral-access.svc.cluster.local
       extension.config.metrics: |
         services:
           - url: http://argocd-metrics-server.argocd.svc.cluster.local:9003
@@ -40,6 +43,7 @@ argo-cd:
         p, role:mcp, applications, sync, */*, allow
         g, mcp, role:mcp
         p, role:readonly, extensions, invoke, metrics, allow
+        p, role:readonly, extensions, invoke, ephemeral, allow
 
   controller:
     replicas: 2
@@ -68,6 +72,14 @@ argo-cd:
               value: https://github.com/argoproj-labs/argocd-extension-metrics/releases/download/v1.1.1/extension.tar.gz
             - name: EXTENSION_CHECKSUM_URL
               value: https://github.com/argoproj-labs/argocd-extension-metrics/releases/download/v1.1.1/extension_checksums.txt
+        - name: ephemeral-access
+          env:
+            - name: EXTENSION_URL
+              value: https://github.com/argoproj-labs/argocd-ephemeral-access/releases/download/v1.2.1/extension.tar.gz
+            - name: EXTENSION_CHECKSUM_URL
+              value: https://github.com/argoproj-labs/argocd-ephemeral-access/releases/download/v1.2.1/extension_checksums.txt
+            - name: EXTENSION_JS_VARS
+              value: '{"EPHEMERAL_ACCESS_DEFAULT_TARGET_ROLE":"operator"}'
         - name: extension-rollout
           env:
             - name: EXTENSION_URL
