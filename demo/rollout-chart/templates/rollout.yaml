@@ -24,8 +24,6 @@ spec:
   strategy:
 {{- if eq .Values.strategy "canary" }}
     canary:
-      canaryService: {{ .Release.Name }}-canary
-      stableService: {{ .Release.Name }}-stable
       steps:
         - setWeight: 20
         - pause: {}            # manual: click Promote in the Rollout tab
@@ -62,19 +60,4 @@ spec:
   ports:
     - port: 80
       targetPort: 8080
-{{- end }}
-{{- if eq .Values.strategy "canary" }}
-{{- range list "canary" "stable" }}
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: {{ $.Release.Name }}-{{ . }}
-spec:
-  selector:
-    app: {{ $.Release.Name }}
-  ports:
-    - port: 80
-      targetPort: 8080
-{{- end }}
 {{- end }}
