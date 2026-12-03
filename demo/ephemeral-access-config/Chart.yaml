@@ -1,0 +1,4 @@
+apiVersion: v2
+name: ephemeral-access-config
+description: RoleTemplates, AccessBindings and AppProject for the argocd-ephemeral-access demo
+version: 0.1.0

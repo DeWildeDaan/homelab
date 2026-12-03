@@ -1,0 +1,4 @@
+apiVersion: v2
+name: ephemeral-access
+description: Demo workload for argocd-ephemeral-access (sync + restart)
+version: 0.1.0

@@ -1,0 +1,27 @@
+apiVersion: ephemeral-access.argoproj-labs.io/v1alpha1
+kind: RoleTemplate
+metadata:
+  name: deployer
+  namespace: argocd-ephemeral-access
+spec:
+  description: sync + actions on {{`{{.application}}`}}
+  name: deployer
+  policies:
+    - p, {{`{{.role}}`}}, applications, get, {{`{{.project}}`}}/{{`{{.application}}`}}, allow
+    - p, {{`{{.role}}`}}, applications, sync, {{`{{.project}}`}}/{{`{{.application}}`}}, allow
+    - p, {{`{{.role}}`}}, applications, action/*, {{`{{.project}}`}}/{{`{{.application}}`}}, allow
+    - p, {{`{{.role}}`}}, logs, get, {{`{{.project}}`}}/{{`{{.application}}`}}, allow
+---
+apiVersion: ephemeral-access.argoproj-labs.io/v1alpha1
+kind: RoleTemplate
+metadata:
+  name: restarter
+  namespace: argocd-ephemeral-access
+spec:
+  description: restart workloads of {{`{{.application}}`}}
+  name: restarter
+  policies:
+    - p, {{`{{.role}}`}}, applications, get, {{`{{.project}}`}}/{{`{{.application}}`}}, allow
+    - p, {{`{{.role}}`}}, applications, action/apps/Deployment/restart, {{`{{.project}}`}}/{{`{{.application}}`}}, allow
+    - p, {{`{{.role}}`}}, applications, action/apps/StatefulSet/restart, {{`{{.project}}`}}/{{`{{.application}}`}}, allow
+    - p, {{`{{.role}}`}}, applications, action/argoproj.io/Rollout/restart, {{`{{.project}}`}}/{{`{{.application}}`}}, allow

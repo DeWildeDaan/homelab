@@ -1,0 +1,3 @@
+replicaCount: 2
+# DEMO: change this and push -> the app goes OutOfSync and rolls pods when synced
+message: hello-v1

@@ -140,3 +140,47 @@ spec:
   syncPolicy:
     automated: {prune: true, selfHeal: true}
     syncOptions: [CreateNamespace=true]
+---
+# Demo of argocd-ephemeral-access (plugin: apps/argocd-ephemeral-access). Config = roles/bindings/AppProject.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: demo-ephemeral-config
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/DeWildeDaan/homelab
+    targetRevision: HEAD
+    path: demo/ephemeral-access-config
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    # CRDs come from apps/argocd-ephemeral-access; don't fail if they land later
+    syncOptions: [SkipDryRunOnMissingResource=true]
+---
+# Workload for the demo, in a non-default project and WITHOUT auto-sync, so a non_admin user has something to do:
+#  1. Change `message` in demo/ephemeral-access/values.yaml, push -> OutOfSync.
+#  2. Click Sync -> permission denied (readonly).
+#  3. Request access ("Deploy") -> Sync works until it expires (1 min), then denied again.
+#  4. "Restart": the Deployment restart action works, Sync does not.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: demo-ephemeral
+  namespace: argocd
+spec:
+  project: ephemeral-demo
+  source:
+    repoURL: https://github.com/DeWildeDaan/homelab
+    targetRevision: HEAD
+    path: demo/ephemeral-access
+    helm:
+      releaseName: demo-ephemeral
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: demo-ephemeral
+  syncPolicy:
+    syncOptions: [CreateNamespace=true]

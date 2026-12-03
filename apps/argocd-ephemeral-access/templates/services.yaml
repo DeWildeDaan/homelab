@@ -1,0 +1,57 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/component: backend
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/name: argocd-ephemeral-access
+  name: backend
+  namespace: argocd-ephemeral-access
+spec:
+  ports:
+  - name: http
+    port: 80
+    protocol: TCP
+    targetPort: 8888
+  - name: https
+    port: 443
+    protocol: TCP
+    targetPort: 8888
+  selector:
+    app.kubernetes.io/component: backend
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/component: backend
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/name: argocd-ephemeral-access
+  name: backend-metrics
+  namespace: argocd-ephemeral-access
+spec:
+  ports:
+  - name: metrics
+    port: 8091
+    protocol: TCP
+    targetPort: 8091
+  selector:
+    app.kubernetes.io/component: backend
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/component: controller
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/name: argocd-ephemeral-access
+  name: controller-metrics
+  namespace: argocd-ephemeral-access
+spec:
+  ports:
+  - name: metrics
+    port: 8090
+    protocol: TCP
+    targetPort: 8090
+  selector:
+    app.kubernetes.io/component: controller

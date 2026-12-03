@@ -1,0 +1,17 @@
+image:
+  repository: quay.io/argoprojlabs/argocd-ephemeral-access
+  tag: v1.2.1 # keep in sync with the extension URL in apps/argocd/values.yaml
+  pullPolicy: IfNotPresent
+
+# How long a granted AccessRequest lasts. Backend-wide: upstream has no per-role duration.
+accessDuration: 1m
+
+backend:
+  resources:
+    requests: {cpu: 10m, memory: 32Mi}
+    limits: {memory: 128Mi}
+
+controller:
+  resources:
+    requests: {cpu: 10m, memory: 64Mi}
+    limits: {memory: 256Mi}

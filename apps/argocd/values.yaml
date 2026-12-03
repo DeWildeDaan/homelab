@@ -80,7 +80,7 @@ argo-cd:
             - name: EXTENSION_CHECKSUM_URL
               value: https://github.com/argoproj-labs/argocd-ephemeral-access/releases/download/v1.2.1/extension_checksums.txt
             - name: EXTENSION_JS_VARS
-              value: '{"EPHEMERAL_ACCESS_DEFAULT_TARGET_ROLE":"operator"}'
+              value: '{"EPHEMERAL_ACCESS_DEFAULT_TARGET_ROLE":"deployer"}'
         - name: extension-rollout
           env:
             - name: EXTENSION_URL

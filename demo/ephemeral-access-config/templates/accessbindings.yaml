@@ -1,0 +1,27 @@
+apiVersion: ephemeral-access.argoproj-labs.io/v1alpha1
+kind: AccessBinding
+metadata:
+  name: deployer
+  namespace: argocd-ephemeral-access
+spec:
+  roleTemplateRef:
+    name: deployer
+  subjects:
+    - non_admin
+  if: "true"
+  ordinal: 1
+  friendlyName: Deploy (sync + actions)
+---
+apiVersion: ephemeral-access.argoproj-labs.io/v1alpha1
+kind: AccessBinding
+metadata:
+  name: restarter
+  namespace: argocd-ephemeral-access
+spec:
+  roleTemplateRef:
+    name: restarter
+  subjects:
+    - non_admin
+  if: "true"
+  ordinal: 2
+  friendlyName: Restart (restart only)

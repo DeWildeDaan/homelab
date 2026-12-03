@@ -422,6 +422,7 @@ Everything under [`apps/`](./apps) is deployed automatically by ArgoCD.
 | App                                        | Purpose                                                    |
 | ------------------------------------------ | ---------------------------------------------------------- |
 | [`argocd`](./apps/argocd)                  | IngressRoute exposing the ArgoCD UI                        |
+| [`argocd-ephemeral-access`](./apps/argocd-ephemeral-access) | Time-boxed, per-app elevated ArgoCD access (request → grant → expire) |
 | [`metallb`](./apps/metallb)                | L2 LoadBalancer, IP pool `192.168.4.30–.50`               |
 | [`traefik-config`](./apps/traefik-config)  | Traefik overrides, OIDC plugin, Pocket ID middlewares      |
 | [`cert-manager`](./apps/cert-manager)      | Let's Encrypt DNS-01 issuer + wildcard cert                |

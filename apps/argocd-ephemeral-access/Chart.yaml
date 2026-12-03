@@ -1,0 +1,6 @@
+apiVersion: v2
+name: argocd-ephemeral-access
+description: Argo CD Ephemeral Access controller + backend + CRDs (vendored, no upstream chart)
+type: application
+version: 1.0.0
+appVersion: "v1.2.1"

@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/name: argocd-ephemeral-access
+  name: backend-cm
+  namespace: argocd-ephemeral-access
+data:
+  backend.defaultAccessDuration: {{ .Values.accessDuration | quote }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/name: argocd-ephemeral-access
+  name: controller-cm
+  namespace: argocd-ephemeral-access

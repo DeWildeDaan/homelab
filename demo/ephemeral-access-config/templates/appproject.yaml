@@ -1,0 +1,12 @@
+# Apps must not be in project `default` for ephemeral access.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: ephemeral-demo
+  namespace: argocd
+spec:
+  sourceRepos: ["https://github.com/DeWildeDaan/homelab"]
+  destinations:
+    - {server: https://kubernetes.default.svc, namespace: demo-ephemeral}
+  clusterResourceWhitelist:
+    - {group: "", kind: Namespace}
