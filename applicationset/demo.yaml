@@ -11,7 +11,6 @@ spec:
     - list:
         elements:
           - {name: demo-canary, strategy: canary, expected: HEAD}
-          # expected != HEAD -> application-map shows a source *drift* badge + "Revert Drift" quick action
           - {name: demo-bluegreen, strategy: blueGreen, expected: main}
   template:
     metadata:
