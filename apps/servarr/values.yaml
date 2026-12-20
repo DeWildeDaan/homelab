@@ -269,6 +269,47 @@ jellyseerr:
           app:
             - path: /app/config
 
+# Seerr runs next to Jellyseerr until Jellyseerr is decommissioned by hand.
+seerr:
+  fullnameOverride: seerr
+
+  controllers:
+    seerr:
+      pod:
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 1000
+          fsGroup: 1000
+          fsGroupChangePolicy: OnRootMismatch
+      containers:
+        app:
+          image:
+            repository: ghcr.io/seerr-team/seerr
+            tag: "v3.5.2"
+          env:
+            TZ: *tz
+            LOG_LEVEL: info
+
+  service:
+    app:
+      controller: seerr
+      ports:
+        http:
+          port: 5055
+
+  persistence:
+    config:
+      enabled: true
+      type: persistentVolumeClaim
+      storageClass: longhorn
+      suffix: config-lh
+      accessMode: ReadWriteOnce
+      size: 2Gi
+      advancedMounts:
+        seerr:
+          app:
+            - path: /app/config
+
 jellyfin:
   fullnameOverride: jellyfin
 

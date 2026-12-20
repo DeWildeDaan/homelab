@@ -61,6 +61,11 @@ homepage:
               href: https://jellyseerr.home.daandewilde.be
               description: Media requests
 
+          - Seerr:
+              icon: seerr.png
+              href: https://seerr.home.daandewilde.be
+              description: Media requests
+
           - Sonarr:
               icon: sonarr.png
               href: https://sonarr.home.daandewilde.be
