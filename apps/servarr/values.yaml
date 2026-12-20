@@ -27,7 +27,7 @@ prowlarr:
         app:
           image:
             repository: lscr.io/linuxserver/prowlarr
-            tag: 2.4.0-nightly
+            tag: 3.2.1-nightly
           env:
             PUID: *puid
             PGID: *pgid
@@ -106,7 +106,7 @@ radarr:
         app:
           image:
             repository: lscr.io/linuxserver/radarr
-            tag: 6.2.0-nightly
+            tag: 7.1.2-nightly
           env:
             PUID: *puid
             PGID: *pgid
