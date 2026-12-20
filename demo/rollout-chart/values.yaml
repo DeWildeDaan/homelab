@@ -1,3 +1,0 @@
-strategy: canary 
-image: argoproj/rollouts-demo:purple
-replicas: 5
