@@ -38,6 +38,7 @@ so the service name matches the app name 1:1.
   )
   "seerr" (list
     (dict "name" "crowdsec-bouncer" "namespace" "kube-system")
+    (dict "name" "pocket-id-users" "namespace" "kube-system")
   )
   "jellyfin" (list
     (dict "name" "crowdsec-bouncer" "namespace" "kube-system")
