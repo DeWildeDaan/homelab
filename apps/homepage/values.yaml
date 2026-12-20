@@ -56,11 +56,6 @@ homepage:
               href: https://jellyfin.home.daandewilde.be
               description: Media server
 
-          - Jellyseerr:
-              icon: jellyseerr.png
-              href: https://jellyseerr.home.daandewilde.be
-              description: Media requests
-
           - Seerr:
               icon: seerr.png
               href: https://seerr.home.daandewilde.be

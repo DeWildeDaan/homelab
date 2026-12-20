@@ -24,10 +24,6 @@ dependencies:
     version: 5.4.0
     repository: https://bjw-s-labs.github.io/helm-charts
   - name: app-template
-    alias: jellyseerr
-    version: 5.4.0
-    repository: https://bjw-s-labs.github.io/helm-charts
-  - name: app-template
     alias: seerr
     version: 5.4.0
     repository: https://bjw-s-labs.github.io/helm-charts

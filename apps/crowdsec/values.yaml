@@ -132,7 +132,7 @@ crowdsec:
     # referenced by the pod spec, so editing it alone does NOT restart the
     # pods — ArgoCD applies the ConfigMap but the Deployment stays untouched.
     podAnnotations:
-      crowdsec.io/custom-appsec-config-version: "4"
+      crowdsec.io/custom-appsec-config-version: "5"
 
     acquisitions:
       - source: appsec
@@ -142,7 +142,6 @@ crowdsec:
           - crowdsecurity/appsec-default
           - crowdsecurity/crs
           - custom/jellyfin-exceptions
-          - custom/jellyseerr-exceptions
           - custom/seerr-exceptions
         labels:
           type: appsec

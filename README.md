@@ -437,7 +437,7 @@ Everything under [`apps/`](./apps) is deployed automatically by ArgoCD.
 
 | App                                        | Purpose                                                    |
 | ------------------------------------------ | ---------------------------------------------------------- |
-| [`servarr`](./apps/servarr)                | Media stack: Jellyfin, Sonarr, Radarr, Prowlarr, Bazarr, qBittorrent, Jellyseerr, FlareSolverr, Maintainerr |
+| [`servarr`](./apps/servarr)                | Media stack: Jellyfin, Sonarr, Radarr, Prowlarr, Bazarr, qBittorrent, Seerr, FlareSolverr, Maintainerr |
 | [`immich`](./apps/immich)                  | Self-hosted photo & video backup                           |
 | [`paperless-ngx`](./apps/paperless-ngx)    | Document management & OCR                                   |
 | [`bentopdf`](./apps/bentopdf)              | PDF toolkit                                                 |

@@ -150,8 +150,8 @@ flaresolverr:
       containers:
         app:
           image:
-            repository: docker.io/21hsmw/flaresolverr
-            tag: nodriver
+            repository: ghcr.io/flaresolverr/flaresolverr
+            tag: v3.5.2
           env:
             LOG_LEVEL: info
             TZ: *tz
@@ -235,41 +235,6 @@ qbittorrent:
 # Streaming tier
 # ===========================================================================
 
-jellyseerr:
-  fullnameOverride: jellyseerr
-
-  controllers:
-    jellyseerr:
-      containers:
-        app:
-          image:
-            repository: docker.io/fallenbagel/jellyseerr
-            tag: "preview-OIDC"
-          env:
-            TZ: *tz
-            LOG_LEVEL: info
-
-  service:
-    app:
-      controller: jellyseerr
-      ports:
-        http:
-          port: 5055
-
-  persistence:
-    config:
-      enabled: true
-      type: persistentVolumeClaim
-      storageClass: longhorn
-      suffix: config-lh
-      accessMode: ReadWriteOnce
-      size: 2Gi
-      advancedMounts:
-        jellyseerr:
-          app:
-            - path: /app/config
-
-# Seerr runs next to Jellyseerr until Jellyseerr is decommissioned by hand.
 seerr:
   fullnameOverride: seerr
 

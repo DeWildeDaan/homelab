@@ -9,7 +9,6 @@ so the service name matches the app name 1:1.
   "radarr"      7878
   "prowlarr"    9696
   "qbittorrent" 8080
-  "jellyseerr"  5055
   "seerr"       5055
   "jellyfin"    8096
   "bazarr"      6767
@@ -32,9 +31,6 @@ so the service name matches the app name 1:1.
   "qbittorrent" (list
     (dict "name" "crowdsec-bouncer" "namespace" "kube-system")
     (dict "name" "pocket-id-admins" "namespace" "kube-system")
-  )
-  "jellyseerr" (list
-    (dict "name" "crowdsec-bouncer" "namespace" "kube-system")
   )
   "seerr" (list
     (dict "name" "crowdsec-bouncer" "namespace" "kube-system")
