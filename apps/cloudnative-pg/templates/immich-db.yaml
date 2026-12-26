@@ -26,7 +26,6 @@ metadata:
   name: immich-db
   namespace: immich
   annotations:
-    cnpg.io/hibernation: "on"  # scaled down for migration prep
     argocd.argoproj.io/sync-wave: "2"
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
