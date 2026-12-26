@@ -60,6 +60,9 @@ immich:
   # ML model cache — persist so models aren't re-downloaded on every restart.
   machine-learning:
     enabled: true
+    controllers:
+      main:
+        replicas: 0  # scaled down for migration prep
     persistence:
       cache:
         enabled: true
@@ -73,6 +76,9 @@ immich:
   # MetalLB pins it to the LAN IP below (same pattern as adguard).
   server:
     enabled: true
+    controllers:
+      main:
+        replicas: 0  # scaled down for migration prep
     service:
       main:
         type: LoadBalancer

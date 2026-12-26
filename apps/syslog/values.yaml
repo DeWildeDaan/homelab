@@ -1,6 +1,7 @@
 app-template:
   controllers:
     syslog:
+      replicas: 0  # scaled down for migration prep
       containers:
         app:
           image:

@@ -1,5 +1,5 @@
 bentopdf:
-  replicaCount: 1
+  replicaCount: 0  # scaled down for migration prep
 
   image:
     repository: ghcr.io/alam00000/bentopdf-simple

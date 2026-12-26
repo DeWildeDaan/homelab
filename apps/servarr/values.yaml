@@ -23,6 +23,7 @@ prowlarr:
 
   controllers:
     prowlarr:
+      replicas: 0  # scaled down for migration prep
       containers:
         app:
           image:
@@ -58,6 +59,7 @@ sonarr:
 
   controllers:
     sonarr:
+      replicas: 0  # scaled down for migration prep
       containers:
         app:
           image:
@@ -102,6 +104,7 @@ radarr:
 
   controllers:
     radarr:
+      replicas: 0  # scaled down for migration prep
       containers:
         app:
           image:
@@ -147,6 +150,7 @@ flaresolverr:
 
   controllers:
     flaresolverr:
+      replicas: 0  # scaled down for migration prep
       containers:
         app:
           image:
@@ -172,6 +176,7 @@ qbittorrent:
 
   controllers:
     qbittorrent:
+      replicas: 0  # scaled down for migration prep
       containers:
         gluetun:
           image:
@@ -240,6 +245,7 @@ seerr:
 
   controllers:
     seerr:
+      replicas: 0  # scaled down for migration prep
       pod:
         securityContext:
           runAsUser: 1000
@@ -280,6 +286,7 @@ jellyfin:
 
   controllers:
     jellyfin:
+      replicas: 0  # scaled down for migration prep
       containers:
         app:
           image:
@@ -341,6 +348,7 @@ bazarr:
 
   controllers:
     bazarr:
+      replicas: 0  # scaled down for migration prep
       containers:
         app:
           image:
@@ -389,6 +397,7 @@ maintainerr:
 
   controllers:
     maintainerr:
+      replicas: 0  # scaled down for migration prep
       containers:
         app:
           image:

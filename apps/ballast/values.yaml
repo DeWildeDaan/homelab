@@ -1,4 +1,5 @@
 ballast:
+  replicaCount: 0  # scaled down for migration prep
   valkey:
     enabled: false
 
