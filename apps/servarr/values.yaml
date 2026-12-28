@@ -402,7 +402,7 @@ maintainerr:
         app:
           image:
             repository: ghcr.io/maintainerr/maintainerr
-            tag: 3.35.0
+            tag: 3.36.0
           env:
             TZ: *tz
 
