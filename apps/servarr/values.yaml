@@ -109,7 +109,7 @@ radarr:
         app:
           image:
             repository: lscr.io/linuxserver/radarr
-            tag: 7.2.0-nightly
+            tag: 7.2.1-nightly
           env:
             PUID: *puid
             PGID: *pgid
