@@ -191,3 +191,7 @@ Deliberately not ported: the `selfsigned` ClusterIssuer (nothing references it),
 - Bouncer behaviour when the key Secret is missing (mounted `optional: true`) is unverified; per-instance Traefik RBAC (docs 6.6) is unverified.
 - ArgoCD keeps `admin.enabled: false` (lockout until Pocket ID works, owner decision pending); the trivy-insights extension URLs point at `releases/latest`, which conflicts with the no-`latest` rule.
 - `renovate.json` still not updated (9.1).
+
+### argocd-secret collision fixed at the source (2027-01-01, claude)
+
+The tofu ArgoCD install created its own `argocd-secret`; the SealedSecret of the same name (gitops/infra/argocd) then failed with "already exists and is not managed by SealedSecret" and the controller gave up until restarted. Fix: `createSecret: false` in `tofu/bootstrap/values/argocd.yaml` (only affects a fresh bootstrap; the existing release has `ignore_changes = all`), plus the `sealedsecrets.bitnami.com/managed: "true"` annotation on the SealedSecret so it adopts an `argocd-secret` that ArgoCD's server creates itself when none exists. Also `hubble.tls.auto.method: cronJob` in `gitops/infra/cilium/values.yaml` (Helm-generated Hubble certs were permanent OutOfSync drift).

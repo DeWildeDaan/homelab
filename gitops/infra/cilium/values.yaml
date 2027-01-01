@@ -51,6 +51,9 @@ cilium:
 
   hubble:
     enabled: true
+    tls:
+      auto:
+        method: cronJob # certs are generated in the cluster, not at render time (helm method = random certs on every sync = permanent OutOfSync)
     relay:
       enabled: true
       resources: {requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 128Mi}}
