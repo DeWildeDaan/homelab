@@ -1,3 +1,7 @@
+# Door label: every Traefik CR for this door (IngressRoute, Middleware, TLSStore, ...) carries homelab.io/door=public.
+door: public
+defaultCertSecret: wildcard-home-daandewilde-be-tls # created by cert-manager (issuers app)
+
 traefik:
   ingressClass:
     enabled: false
@@ -7,6 +11,7 @@ traefik:
     kubernetesCRD:
       enabled: true
       ingressClass: traefik-public
+      labelSelector: homelab.io/door=public # this door reads only its own CRs (two doors sharing a cluster collided on `default` TLSStore/TLSOption)
       allowCrossNamespace: true
   ports:
     web:
@@ -23,14 +28,6 @@ traefik:
         middlewares:
           - traefik-public-security-headers@kubernetescrd
           - traefik-public-rate-limit@kubernetescrd
-  tlsOptions:
-    default:
-      minVersion: VersionTLS12
-      sniStrict: true
-  tlsStore:
-    default:
-      defaultCertificate:
-        secretName: wildcard-home-daandewilde-be-tls
   service:
     spec:
       type: LoadBalancer

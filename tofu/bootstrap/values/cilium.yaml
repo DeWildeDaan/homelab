@@ -19,3 +19,7 @@ securityContext:
     cleanCiliumState: [NET_ADMIN, SYS_ADMIN, SYS_RESOURCE]
 operator:
   replicas: 1
+hubble:
+  tls:
+    auto:
+      method: cronJob # same as gitops/infra/cilium: no Helm-generated certs, so ArgoCD finds no leftover Secrets

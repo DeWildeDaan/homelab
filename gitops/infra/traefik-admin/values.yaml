@@ -1,3 +1,7 @@
+# Door label: every Traefik CR for this door (IngressRoute, Middleware, TLSStore, ...) carries homelab.io/door=admin.
+door: admin
+defaultCertSecret: wildcard-adm-home-daandewilde-be-tls # created by cert-manager (issuers app)
+
 traefik:
   ingressClass:
     enabled: false
@@ -7,6 +11,7 @@ traefik:
     kubernetesCRD:
       enabled: true
       ingressClass: traefik-admin
+      labelSelector: homelab.io/door=admin # this door reads only its own CRs (two doors sharing a cluster collided on `default` TLSStore/TLSOption)
       allowCrossNamespace: true
   ports:
     web:
@@ -33,14 +38,6 @@ traefik:
       exposedPort: 514
       protocol: TCP
       expose: {default: true}
-  tlsOptions:
-    default:
-      minVersion: VersionTLS12
-      sniStrict: true
-  tlsStore:
-    default:
-      defaultCertificate:
-        secretName: wildcard-adm-home-daandewilde-be-tls
   service:
     spec:
       type: LoadBalancer

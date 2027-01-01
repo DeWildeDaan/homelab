@@ -4,6 +4,8 @@ kind: IngressRoute
 metadata:
   name: argocd-home
   namespace: {{ .Release.Namespace }}
+  labels:
+    homelab.io/door: admin
   annotations:
     kubernetes.io/ingress.class: traefik-admin
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true

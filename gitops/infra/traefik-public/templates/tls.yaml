@@ -1,0 +1,24 @@
+# `default` TLSOption/TLSStore, labelled so only this door's Traefik loads them (see labelSelector in values.yaml).
+apiVersion: traefik.io/v1alpha1
+kind: TLSOption
+metadata:
+  name: default
+  labels:
+    homelab.io/door: {{ .Values.door }}
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  minVersion: VersionTLS12
+  sniStrict: true
+---
+apiVersion: traefik.io/v1alpha1
+kind: TLSStore
+metadata:
+  name: default
+  labels:
+    homelab.io/door: {{ .Values.door }}
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  defaultCertificate:
+    secretName: {{ .Values.defaultCertSecret }}
