@@ -20,5 +20,9 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
+  # `certificates` is what SNI matching (and therefore sniStrict) uses; defaultCertificate alone is
+  # only the fallback, which sniStrict refuses to serve.
+  certificates:
+    - secretName: {{ .Values.defaultCertSecret }}
   defaultCertificate:
     secretName: {{ .Values.defaultCertSecret }}

@@ -17,7 +17,7 @@ argo-cd:
       server.enable.proxy.extension: true
     cm:
       admin.enabled: false
-      kustomize.buildOptions: --enable-helm # needed for the native helm+kustomize demo
+      kustomize.buildOptions: --enable-helm
       accounts.mcp: apiKey
       statusbadge.enabled: true
       resource.exclusions: |

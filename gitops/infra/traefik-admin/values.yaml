@@ -11,7 +11,7 @@ traefik:
     kubernetesCRD:
       enabled: true
       ingressClass: traefik-admin
-      labelSelector: homelab.io/door=admin # this door reads only its own CRs (two doors sharing a cluster collided on `default` TLSStore/TLSOption)
+      labelSelector: homelab.io/door=admin
       allowCrossNamespace: true
   ports:
     web:
@@ -24,7 +24,6 @@ traefik:
       http:
         tls:
           enabled: true
-        # docs 6.3: security headers and a rate limit on every route (entrypoint-level, cannot be forgotten)
         middlewares:
           - traefik-admin-security-headers@kubernetescrd
           - traefik-admin-rate-limit@kubernetescrd
@@ -55,8 +54,6 @@ traefik:
       headers:
         defaultMode: keep
 
-  # Plugins as in the old k3s config (apps/traefik-config). The chart mounts its own plugin storage.
-  # [verify] docs 6.6: plugins are downloaded at startup, so the pod needs that one egress.
   experimental:
     plugins:
       bouncer:
@@ -66,13 +63,9 @@ traefik:
         moduleName: github.com/sevensolutions/traefik-oidc-auth
         version: v0.20.0
 
-  # Trusted proxies for X-Forwarded-For: private ranges only (Cloudflare ranges dropped, docs 6.1).
-  # With externalTrafficPolicy Local the client IP arrives directly.
   additionalArguments:
     - "--entryPoints.websecure.forwardedHeaders.trustedIPs=10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
 
-  # SealedSecret `crowdsec-bouncer-key` (key BOUNCER_KEY_traefik) is sealed for THIS namespace, see README.
-  # optional: the pod starts without it; the bouncer then fails closed (docs 6.3).
   deployment:
     additionalVolumes:
       - name: crowdsec-bouncer-key

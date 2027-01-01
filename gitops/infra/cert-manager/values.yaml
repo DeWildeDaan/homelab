@@ -1,6 +1,4 @@
 cert-manager:
-  # DNS-01 self-check straight against public resolvers, not CoreDNS (docs 7: no dependency on internal DNS;
-  # a cached negative answer in the cluster resolver otherwise stalls issuance for up to 30 minutes)
   extraArgs:
     - --dns01-recursive-nameservers-only
     - --dns01-recursive-nameservers=1.1.1.1:53,9.9.9.9:53
