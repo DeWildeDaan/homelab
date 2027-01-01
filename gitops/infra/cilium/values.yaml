@@ -1,12 +1,10 @@
 hubble:
-  # Hubble UI has no login: admin door only, behind OIDC + CrowdSec (docs 4, 6.5)
   host: hubble.adm.home.daandewilde.be
-  admin: {namespace: traefik-admin} # where the crowdsec-bouncer / pocket-id-admins middlewares live
+  admin: {namespace: traefik-admin}
 
 pool:
-  # rehearsal range; switch to .30-.50 at cutover (docs 11.3)
-  start: 192.168.4.60
-  stop: 192.168.4.70
+  start: 192.168.4.30
+  stop: 192.168.4.50
 l2:
   interfaces: ["^eth0$"]
 
@@ -53,12 +51,12 @@ cilium:
     enabled: true
     tls:
       auto:
-        method: cronJob # certs are generated in the cluster, not at render time (helm method = random certs on every sync = permanent OutOfSync)
+        method: cronJob
     relay:
       enabled: true
       resources: {requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 128Mi}}
     ui:
-      enabled: true # reached only through the admin door (templates/hubble-ingressroute.yaml)
+      enabled: true
       backend:
         resources: {requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 128Mi}}
       frontend:

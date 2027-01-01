@@ -42,7 +42,7 @@ traefik:
       type: LoadBalancer
       externalTrafficPolicy: Local
     annotations:
-      lbipam.cilium.io/ips: "192.168.4.61" # rehearsal; .31 at cutover
+      lbipam.cilium.io/ips: "192.168.4.31" # LAN-only, never port-forwarded
   resources:
     requests: {cpu: 50m, memory: 64Mi}
     limits: {memory: 256Mi}

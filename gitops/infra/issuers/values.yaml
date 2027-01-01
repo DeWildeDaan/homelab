@@ -1,5 +1,5 @@
 email: daan@daandewilde.be
-issuerName: letsencrypt-staging
+issuerName: letsencrypt-prod
 acme:
   staging: https://acme-staging-v02.api.letsencrypt.org/directory
   prod: https://acme-v02.api.letsencrypt.org/directory

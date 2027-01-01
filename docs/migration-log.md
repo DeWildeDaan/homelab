@@ -254,3 +254,7 @@ Adding `pocketid` to `network-policies` (wave 2) made that app OutOfSync: its `C
 ### pocketid crash: capabilities (2027-01-01, claude)
 
 After the restore bound, the pod failed with `find: /app/data/...: Permission denied` and `su-exec: setgroups(1000): Operation not permitted`. Cause: my securityContext `drop: [ALL]`; the image entrypoint runs as root, chowns `/app/data` and drops to uid 1000 with su-exec. Fix: `add: [CHOWN, DAC_OVERRIDE, SETUID, SETGID]` (not verified on the cluster until pushed; if `find` still fails, FOWNER may also be needed). Same trap applies to other images with a root entrypoint: check the entrypoint before dropping ALL.
+
+### Networking cutover edits (2027-01-01, claude)
+
+Old cluster VMs are shut down (`.30`-`.37` free). Changed, not committed: Cilium LB-IPAM pool `.60-.70` -> `.30-.50`; `traefik-public` LB IP `.60` -> `.30`; `traefik-admin` `.61` -> `.31`; issuers `issuerName` `letsencrypt-staging` -> `letsencrypt-prod` (both wildcard Certificates re-issue). Outside git (owner): Cloudflare `*.adm.home` A record `.61` -> `.31`; router port-forward 443 stays -> `.30`; UniFi syslog target `.37` -> `.31`. Rollback: revert these four values (staging certs are not rate limited).
