@@ -1,0 +1,5 @@
+name: traefik-crds
+namespace: traefik-crds
+wave: 0
+project: infra
+enforce: restricted

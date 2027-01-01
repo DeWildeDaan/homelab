@@ -1,0 +1,5 @@
+apiVersion: v2
+name: issuers
+description: ClusterIssuers and the two wildcard certificates (docs 7, 8.3 wave 1)
+type: application
+version: 1.0.0

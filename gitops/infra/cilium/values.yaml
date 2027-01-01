@@ -1,3 +1,8 @@
+hubble:
+  # Hubble UI has no login: admin door only, behind OIDC + CrowdSec (docs 4, 6.5)
+  host: hubble.adm.home.daandewilde.be
+  admin: {namespace: traefik-admin} # where the crowdsec-bouncer / pocket-id-admins middlewares live
+
 pool:
   # rehearsal range; switch to .30-.50 at cutover (docs 11.3)
   start: 192.168.4.60
@@ -36,12 +41,22 @@ cilium:
       ciliumAgent: [CHOWN, KILL, NET_ADMIN, NET_RAW, IPC_LOCK, SYS_ADMIN, SYS_RESOURCE, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
       cleanCiliumState: [NET_ADMIN, SYS_ADMIN, SYS_RESOURCE]
 
+  resources: {requests: {cpu: 100m, memory: 256Mi}, limits: {memory: 768Mi}}
+  initResources: {requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 128Mi}}
+  envoy:
+    resources: {requests: {cpu: 50m, memory: 64Mi}, limits: {memory: 256Mi}}
   operator:
+    resources: {requests: {cpu: 25m, memory: 64Mi}, limits: {memory: 256Mi}}
     replicas: 1 # raise to 2 once all three nodes run
 
   hubble:
     enabled: true
     relay:
       enabled: true
+      resources: {requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 128Mi}}
     ui:
-      enabled: true
+      enabled: true # reached only through the admin door (templates/hubble-ingressroute.yaml)
+      backend:
+        resources: {requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 128Mi}}
+      frontend:
+        resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 64Mi}}

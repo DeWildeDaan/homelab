@@ -18,19 +18,18 @@ spec:
     type: RollingSync
     rollingSync:
       steps:
-        - matchExpressions: [{key: wave, operator: In, values: ["0"]}] # foundation
-        - matchExpressions: [{key: wave, operator: In, values: ["1"]}] # platform
-        - matchExpressions: [{key: wave, operator: In, values: ["2"]}] # policy + issuers
-        - matchExpressions: [{key: wave, operator: In, values: ["3"]}] # edge + operators
-        - matchExpressions: [{key: wave, operator: In, values: ["4"]}] # identity
-        - matchExpressions: [{key: wave, operator: In, values: ["5"]}] # workloads
+        - matchExpressions: [{key: wave, operator: In, values: ["0"]}] # foundation + edge
+        - matchExpressions: [{key: wave, operator: In, values: ["1"]}] # storage + issuers
+        - matchExpressions: [{key: wave, operator: In, values: ["2"]}] # policies + security
+        - matchExpressions: [{key: wave, operator: In, values: ["3"]}] # identity
+        - matchExpressions: [{key: wave, operator: In, values: ["4"]}] # workloads
   template:
     metadata:
       name: "{{ .name }}"
       labels:
         wave: '{{ .wave | toString }}'
     spec:
-      project: default
+      project: "{{ .project }}"
       source:
         repoURL: https://github.com/DeWildeDaan/homelab
         targetRevision: main
@@ -38,5 +37,25 @@ spec:
       destination:
         server: https://kubernetes.default.svc
         namespace: "{{ .namespace }}"
+      ignoreDifferences:
+        - group: ""
+          kind: PersistentVolumeClaim
+          jsonPointers: [/spec/volumeName, /spec/storageClassName, /spec/volumeMode, /spec/dataSource]
+        - group: autoscaling.k8s.io
+          kind: VerticalPodAutoscaler
+          jsonPointers: [/]
       syncPolicy:
-        syncOptions: [CreateNamespace=true, ServerSideApply=true]
+        syncOptions: [CreateNamespace=true, ServerSideApply=true, RespectIgnoreDifferences=true]
+  templatePatch: |
+    spec:
+      syncPolicy:
+        managedNamespaceMetadata:
+          labels:
+            pod-security.kubernetes.io/enforce: {{ dig "enforce" "baseline" . }}
+            pod-security.kubernetes.io/warn: restricted
+            pod-security.kubernetes.io/audit: restricted
+    {{- if dig "skipCrds" false . }}
+      source:
+        helm:
+          skipCrds: true
+    {{- end }}

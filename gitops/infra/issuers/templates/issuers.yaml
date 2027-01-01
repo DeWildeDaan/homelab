@@ -1,0 +1,44 @@
+{{- range $n, $srv := dict "letsencrypt-staging" .Values.acme.staging "letsencrypt-prod" .Values.acme.prod }}
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: {{ $n }}
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  acme:
+    server: {{ $srv }}
+    email: {{ $.Values.email }}
+    privateKeySecretRef:
+      name: {{ $n }}-account-key
+    solvers:
+      - selector:
+          dnsZones: [{{ $.Values.dnsZone }}]
+        dns01:
+          cloudflare:
+            apiTokenSecretRef:
+              name: {{ $.Values.cloudflareTokenSecret }}
+              key: api-token
+---
+{{- end }}
+{{- range .Values.certificates }}
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ .name }}
+  namespace: {{ .namespace }}
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  secretName: {{ .secretName }}
+  duration: 2160h
+  renewBefore: 360h
+  privateKey: {algorithm: ECDSA, size: 256, rotationPolicy: Always}
+  issuerRef: {name: {{ $.Values.issuerName }}, kind: ClusterIssuer}
+  dnsNames:
+    - {{ .dnsName | quote }}
+    {{- range .extra }}
+    - {{ . | quote }}
+    {{- end }}
+---
+{{- end }}

@@ -126,33 +126,23 @@ The VM gets its IP through a Proxmox cloud-init drive (`initialization` block in
 
 Owner ran `tofu apply` in `tofu/cluster`. Claude did not see the output, so the result (VM boots, Talos reachable, node state) is **not verified here**; record it below once checked.
 
-#### Client credentials for `talosctl` and `kubectl` (owner)
+#### Client credentials for `talosctl` and `kubectl`
 
-Run in `tofu/cluster` (needs `TF_ENCRYPTION` and the Proxmox variables set, as for `plan`). Outputs are written outside the repo, with `umask 077` so only the owner can read them:
-```
-umask 077
-mkdir -p ~/.talos ~/.kube
-tofu output -raw talosconfig > ~/.talos/config
-tofu output -raw kubeconfig  > ~/.kube/talos.yaml
-
-export TALOSCONFIG="$HOME/.talos/config"
-export KUBECONFIG="$HOME/.kube/talos.yaml"
-
-# CP1..CP3 = the control-plane node IPs (192.168.4.21-.23; only .23 exists so far)
-talosctl config endpoint "$CP1" "$CP2" "$CP3"
-talosctl config node "$CP1"
-```
-Notes:
-- `CP1`..`CP3` are not defined anywhere in the repo; set them in the shell first. While only `c3` exists, use `.23` only.
-- `tofu/bootstrap` reads its kubeconfig from `var.kubeconfig_path` (default `../../.generated/kubeconfig`). Either pass `-var kubeconfig_path=$HOME/.kube/talos.yaml` or set `TF_VAR_kubeconfig_path`. This replaces the `.generated/` path used in earlier notes.
-- These files hold the cluster admin credentials (R1): never copy them into the repo or a synced folder.
+Replaced the manual `tofu output` / `export KUBECONFIG` steps (they only lasted one shell) with `tofu/login.sh` (claude, 2027-01-01). Run `./tofu/login.sh` after every cluster create or rebuild. It needs the state passphrase (`TF_ENCRYPTION`, sourced from `~/.config/homelab/tofu.env` if present).
+- `talosctl`: writes `~/.talos/config` (default location, all node endpoints included).
+- `kubectl`/k9s: merges the fresh Talos entries into `~/.kube/config` (default location), so no `KUBECONFIG` or `TALOSCONFIG` exports are needed. The new cluster is context `admin@homelab`; the old k3s cluster stays as `default`. Switch with `kubectl config use-context` or `:ctx` in k9s.
+- Safety: timestamped backups of both files on every run, and it aborts without writing if any existing context would disappear.
+- Incident: the first version deleted same-named entries before merging and the owner lost access to the old cluster's context (restored from `~/.kube/config.bak`). The rewrite no longer deletes anything.
+- Keep `KUBECONFIG` and `TALOSCONFIG` unset (remove them from `~/.zshrc`): a `KUBECONFIG` pointing at `~/.kube/talos.yaml` hides every other context.
+- `tofu/bootstrap` reads `~/.kube/talos.yaml` by default (`var.kubeconfig_path`); set `TF_VAR_kubeconfig_path` if that file is not kept up to date.
+- These files are cluster admin credentials (R1): never copy them into the repo or a synced folder.
 
 ### `tofu/bootstrap` and `gitops/` written, not yet applied (claude)
 
 Decision (owner): tofu installs Cilium and ArgoCD once with `lifecycle { ignore_changes = all }`; the full definitions live in `gitops/` and ArgoCD takes over the same Helm releases (names/namespaces must match: `cilium` in `kube-system`, `argocd` in `argocd`). Nothing from the old `apps/`, `applicationset/` or `argocd-bootstrap/` is reused; `gitops/` is new.
 
 - `tofu/bootstrap/`: `versions.tf` (helm provider `~> 3.0`, encrypted local state in `homelab-state/bootstrap/`), `main.tf` (Cilium 1.20.6, Argo CD chart 10.20.14), `values/cilium.yaml` and `values/argocd.yaml` (minimal; the latter creates a `root` Application for `gitops/root`).
-- `gitops/root/`: `appset.yaml` (ApplicationSet, git files generator on `gitops/*/*/app.yaml`, RollingSync waves 0 to 4) and `argocd.yaml` (ArgoCD self-management, outside the ApplicationSet per docs 8.3).
+- `gitops/root/`: `appset.yaml` (ApplicationSet, git files generator on `gitops/*/*/app.yaml`, RollingSync; waves reworked below) and `argocd.yaml` (ArgoCD self-management, outside the ApplicationSet per docs 8.3).
 - `gitops/infra/cilium`: full values, plus `CiliumLoadBalancerIPPool` (`.60-.70`, rehearsal) and `CiliumL2AnnouncementPolicy` (interface pattern is a placeholder `^e.*`).
 - `gitops/infra/argocd`: every option of the old `apps/argocd` kept (checked key by key), plus progressive syncs and the `root` Application. IngressRoute gated by `ingress.enabled: false`. `admin.enabled: false` means no UI login until Pocket ID works.
 
@@ -162,3 +152,42 @@ Requires `gitops/` and `tofu/bootstrap/` pushed to `main` first (ArgoCD reads Gi
 ### Bootstrap apply: CRD ordering (2027-01-01)
 
 `tofu apply` in `tofu/bootstrap`: first run failed on the kubeconfig path (default was `.generated/`, now `~/.kube/talos.yaml`). Cilium then installed. The ArgoCD release failed with `no matches for kind "Application"`, because the `root` Application was in the chart's `extraObjects` and the CRD did not exist yet. Fix (claude): `root` moved out of `values/argocd.yaml` into `tofu/bootstrap/root-app.yaml`, applied once with `kubectl apply -f` after the install.
+
+### Root Application applied by tofu (2027-01-01)
+
+The manual `kubectl apply -f root-app.yaml` step was dropped (owner: tofu must apply it). `tofu/bootstrap/main.tf` now has a third release, `helm_release.root` (chart `argocd-apps` 2.0.10, `values/root.yaml`), with `depends_on` the argocd release so the Application CRD exists. Found earlier: `helm -n argocd list` showed cilium and argocd deployed but `get applications` empty, because the root step had never run. Run `tofu apply` in `tofu/bootstrap` again; it only creates `root`.
+
+### Waves reworked, Traefik added (2027-01-01, claude)
+
+Owner: Traefik belongs in wave 0, and the waves did not account for ArgoCD depending on Pocket ID. New waves (doc 8.3): 0 cilium, sealed-secrets, cert-manager, traefik-crds, traefik-public, traefik-admin; 1 longhorn, nfs-storage, issuers/wildcards; 2 network + admission policies, crowdsec, cnpg, redis-operator; 3 pocketid; 4 workloads. `appset.yaml` has five steps. `gitops/infra/traefik-{crds,public,admin}` added (chart 43.4.0, CRDs chart 1.18.0): public door has `sniStrict`, admin door has the syslog 514 UDP/TCP ports, both use a Cilium LB IP annotation (rehearsal `.60`/`.61`, final `.30`/`.31`) and `externalTrafficPolicy: Local`. The ApplicationSet now reads an optional `skipCrds` field from `app.yaml`.
+Not done: the certificates (`*.home`, `*.adm.home`) that the two doors reference by secret name, the `crowdsec-bouncer` middleware, and the `[verify]` items in doc 6.5/6.6 (ingress class mechanism, per-instance RBAC). Checked: `helm template` renders all three charts; nothing applied.
+
+### Cilium L2 interface (2027-01-01, claude)
+
+`talosctl get links` on the node shows the LAN NIC is `eth0` (the rest are Cilium veth pairs, Talos tunnels, `lo`). `gitops/infra/cilium/values.yaml`: L2 announcement interface changed from the `^e.*` placeholder to `^eth0$`. Widen if a node has a different NIC name.
+
+### Wave 0 charts completed, old config ported (2027-01-01, claude)
+
+Owner: do not commit or push anything (nothing was; all of this is local, ArgoCD does not see it yet). Added `gitops/infra/sealed-secrets` (chart 2.22.0, repo `https://bitnami.github.io/sealed-secrets`, the old bitnami-labs URL is 404; `fullnameOverride: sealed-secrets-controller` so the documented kubeseal commands work) and `gitops/infra/cert-manager` (v1.22.0, CRDs kept on uninstall). Read `apps/cert-manager` and `apps/traefik-config` as reference (not modified, not reused as folders) and ported into `gitops/`:
+- Traefik doors: CrowdSec bouncer plugin v1.4.5 and traefik-oidc-auth v0.20.0 via `experimental.plugins`, JSON access logs, middlewares `crowdsec-bouncer`, `pocket-id-admins`, `pocket-id-users` in each door's namespace (templates/middlewares.yaml), bouncer key mounted from an optional Secret, trusted proxies reduced to private ranges (Cloudflare ranges dropped, docs 6.1). Not ported: the Longhorn plugin PVC (chart manages plugin storage; Traefik is wave 0, before Longhorn).
+- `gitops/infra/issuers` (wave 1): `letsencrypt-staging` and `letsencrypt-prod` ClusterIssuers (email and Cloudflare DNS-01 as before) and two wildcard Certificates (`*.home` in `traefik-public`, `*.adm.home` in `traefik-admin`). `issuerName` is staging for the rehearsal.
+Still to create by hand (SealedSecrets are bound to namespace and name, so the old ones cannot be copied): `cloudflare-api-token` (ns `cert-manager`, key `api-token`; the old one is valid unchanged once the old sealing key is restored), `crowdsec-bouncer-key` and `oidc-secret` in both `traefik-public` and `traefik-admin`. Checked: all charts render with `helm template`; plugin download egress and the bouncer fail-closed behaviour are still rehearsal items (docs 6.6).
+
+### Audit of `gitops/infra` against the docs and the old `apps/` config (2027-01-01, claude)
+
+Checked each infra app against `docs/talos-architecture.md` and the old `apps/` equivalents. Fixed (all local, nothing committed or pushed):
+- **ApplicationSet** (`gitops/root/appset.yaml`): project per app from `app.yaml` (docs 8.4); Pod Security labels via `managedNamespaceMetadata` (warn + audit `restricted` everywhere, enforce from `enforce:` in `app.yaml`, default `baseline`; `restricted` for sealed-secrets, cert-manager, traefik x3, issuers, verified with a securityContext check of the rendered charts; `privileged` for cilium in `kube-system`); PVC and VPA `ignoreDifferences` plus `RespectIgnoreDifferences` (parity with the old ApplicationSet, needed for restored Longhorn PVCs).
+- **AppProjects** (`gitops/root/projects.yaml`): `infra` and `workloads` (no cluster-scoped kinds, no Cilium network policies), pinned to this repo and cluster. `root` stays in `default` (tofu creates it before the projects exist); the `argocd` Application uses `infra`.
+- **Cilium**: requests and memory limits on every container (R3 gate); Hubble UI IngressRoute on the admin door (`hubble.adm.home...`, crowdsec-bouncer + pocket-id-admins).
+- **Traefik doors**: `security-headers` (HSTS etc.) and `rate-limit` middlewares applied at the `websecure` entrypoint so no route can omit them (docs 6.3); trusted proxies also on `web`. Rate limit 100/s burst 200 is a starting value, tune in the rehearsal.
+- **ArgoCD**: host moved to `argocd.adm.home...` and the IngressRoute enabled on the admin class (docs 6.5); requests and memory limits on all components. Everything else matches `apps/argocd` (checked earlier).
+- **issuers**: the Cloudflare token SealedSecret copied (same name and namespace, decrypts once the old sealing key is restored).
+Deliberately not ported: the `selfsigned` ClusterIssuer (nothing references it), MetalLB (replaced by the Cilium pool, same `.30-.50` range at cutover), the Longhorn plugin PVC (Traefik is wave 0; plugins now live on an emptyDir and are re-downloaded on every pod start, which needs egress to GitHub, docs 6.6 `[verify]`).
+
+**Still open (not implemented):**
+- ArgoCD signed-commit verification (`sourceIntegrity`, docs 8.4) needs the owner's GPG public key.
+- Wave 2 apps do not exist yet: default-deny and per-app network policies, ValidatingAdmissionPolicies (crowdsec-bouncer on every IngressRoute, ingress class matches host, block `latest`), crowdsec, cnpg, redis-operator.
+- SealedSecrets to create for both `traefik-public` and `traefik-admin`: `crowdsec-bouncer-key` and `oidc-secret` (bound to namespace and name, the `kube-system` ones cannot be copied). Pocket ID clients need the new `*.adm.home` redirect URIs (ArgoCD, Hubble).
+- Bouncer behaviour when the key Secret is missing (mounted `optional: true`) is unverified; per-instance Traefik RBAC (docs 6.6) is unverified.
+- ArgoCD keeps `admin.enabled: false` (lockout until Pocket ID works, owner decision pending); the trivy-insights extension URLs point at `releases/latest`, which conflicts with the no-`latest` rule.
+- `renovate.json` still not updated (9.1).

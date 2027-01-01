@@ -24,7 +24,19 @@ resource "helm_release" "argocd" {
   values           = [file("${path.module}/values/argocd.yaml")]
   timeout          = 600
 
-  depends_on = [helm_release.cilium] # nodes are NotReady until the CNI runs
+  depends_on = [helm_release.cilium]
 
   lifecycle { ignore_changes = all }
+}
+
+resource "helm_release" "root" {
+  name       = "root"
+  namespace  = "argocd"
+  repository = "https://argoproj.github.io/argo-helm"
+  chart      = "argocd-apps"
+  version    = "2.0.10"
+  values     = [file("${path.module}/values/root.yaml")]
+  timeout    = 300
+
+  depends_on = [helm_release.argocd]
 }

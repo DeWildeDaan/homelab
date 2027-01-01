@@ -1,0 +1,8 @@
+# The kubeseal commands in the docs use --controller-name sealed-secrets-controller in namespace sealed-secrets.
+# Restore the old key BEFORE anything depends on it (docs 12, step 3): every existing SealedSecret
+# (ArgoCD, OIDC, Cloudflare token, ...) only decrypts with it.
+sealed-secrets:
+  fullnameOverride: sealed-secrets-controller
+  resources:
+    requests: {cpu: 25m, memory: 48Mi}
+    limits: {memory: 128Mi}

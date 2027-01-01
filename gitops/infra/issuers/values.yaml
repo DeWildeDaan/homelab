@@ -1,0 +1,10 @@
+email: daan@daandewilde.be
+issuerName: letsencrypt-staging
+acme:
+  staging: https://acme-staging-v02.api.letsencrypt.org/directory
+  prod: https://acme-v02.api.letsencrypt.org/directory
+cloudflareTokenSecret: cloudflare-api-token
+dnsZone: home.daandewilde.be
+certificates:
+  - {name: wildcard-home-daandewilde-be, namespace: traefik-public, secretName: wildcard-home-daandewilde-be-tls, dnsName: "*.home.daandewilde.be", extra: [home.daandewilde.be]}
+  - {name: wildcard-adm-home-daandewilde-be, namespace: traefik-admin, secretName: wildcard-adm-home-daandewilde-be-tls, dnsName: "*.adm.home.daandewilde.be", extra: []}

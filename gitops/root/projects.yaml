@@ -1,0 +1,31 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: infra
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  description: Platform components (may create cluster-scoped resources)
+  sourceRepos: [https://github.com/DeWildeDaan/homelab]
+  destinations:
+    - {server: https://kubernetes.default.svc, namespace: "*"}
+  clusterResourceWhitelist:
+    - {group: "*", kind: "*"}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: workloads
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  description: "User-facing apps. No cluster-scoped kinds (not even Namespace, the ApplicationSet creates them) and no network policies."
+  sourceRepos: [https://github.com/DeWildeDaan/homelab]
+  destinations:
+    - {server: https://kubernetes.default.svc, namespace: "*"}
+  clusterResourceWhitelist: []
+  namespaceResourceBlacklist:
+    - {group: cilium.io, kind: CiliumNetworkPolicy}
+    - {group: cilium.io, kind: CiliumClusterwideNetworkPolicy}

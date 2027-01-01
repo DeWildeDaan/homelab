@@ -1,0 +1,98 @@
+# Ported from apps/traefik-config. Cloudflare ranges removed (docs 6.1).
+# CRD comes from the traefik-crds app (same wave): skip the dry run until it exists.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: crowdsec-bouncer
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  plugin:
+    bouncer:
+      enabled: true
+      crowdsecMode: stream
+      crowdsecLapiScheme: http
+      crowdsecLapiHost: crowdsec-service.crowdsec.svc.cluster.local:8080
+      crowdsecLapiPath: /
+      crowdsecLapiKeyFile: /etc/traefik/crowdsec/BOUNCER_KEY_traefik
+      crowdsecAppsecEnabled: true
+      crowdsecAppsecHost: crowdsec-appsec-service.crowdsec.svc.cluster.local:7422
+      crowdsecAppsecPath: /
+      crowdsecAppsecFailureBlock: true
+      crowdsecAppsecUnreachableBlock: true
+      crowdsecAppsecBodyLimit: 10485760
+      forwardedHeadersTrustedIPs:
+        - 10.0.0.0/8
+        - 172.16.0.0/12
+        - 192.168.0.0/16
+---
+# Pocket ID OIDC. Needs SealedSecret `oidc-secret` (pluginSecret, clientSecret) sealed for THIS namespace.
+# ClientId is the existing Pocket ID client; re-create it if Pocket ID is rebuilt.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: pocket-id-admins
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  plugin:
+    traefik-oidc-auth:
+      Secret: "urn:k8s:secret:oidc-secret:pluginSecret"
+      Provider:
+        Url: "https://auth.home.daandewilde.be/"
+        ClientId: "80d14e91-a0cb-49b4-903c-75fe53bab04a"
+        ClientSecret: "urn:k8s:secret:oidc-secret:clientSecret"
+      Scopes: ["openid", "profile", "email", "groups"]
+      Authorization:
+        AssertClaims:
+          - Name: groups
+            AnyOf: ["admin"]
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: pocket-id-users
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  plugin:
+    traefik-oidc-auth:
+      Secret: "urn:k8s:secret:oidc-secret:pluginSecret"
+      Provider:
+        Url: "https://auth.home.daandewilde.be/"
+        ClientId: "80d14e91-a0cb-49b4-903c-75fe53bab04a"
+        ClientSecret: "urn:k8s:secret:oidc-secret:clientSecret"
+      Scopes: ["openid", "profile", "email", "groups"]
+      Authorization:
+        AssertClaims:
+          - Name: groups
+            AnyOf: ["admin", "non_admin"]
+---
+# docs 6.3: HSTS and security headers on every route (applied at the entrypoint).
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: security-headers
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  headers:
+    stsSeconds: 31536000
+    stsIncludeSubdomains: true
+    forceSTSHeader: true
+    contentTypeNosniff: true
+    frameDeny: true
+    referrerPolicy: same-origin
+---
+# docs 6.3: rate limit per client IP on every route. Starting values, tune in the rehearsal
+# (media apps such as Jellyfin and Immich make many requests).
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: rate-limit
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  rateLimit:
+    average: 100
+    burst: 200

@@ -1,3 +1,5 @@
 name: cilium
 namespace: kube-system
 wave: 0
+project: infra
+enforce: privileged

@@ -1,0 +1,8 @@
+apiVersion: v2
+name: traefik-public
+type: application
+version: 1.0.0
+dependencies:
+  - name: traefik
+    version: "43.4.0"
+    repository: https://traefik.github.io/charts

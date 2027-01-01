@@ -1,0 +1,78 @@
+traefik:
+  ingressClass:
+    enabled: false
+  providers:
+    kubernetesIngress:
+      enabled: false
+    kubernetesCRD:
+      enabled: true
+      ingressClass: traefik-public
+      allowCrossNamespace: true
+  ports:
+    web:
+      http:
+        redirections:
+          entryPoint: {to: websecure, scheme: https}
+      forwardedHeaders:
+        trustedIPs: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]
+    websecure:
+      http:
+        tls:
+          enabled: true
+        # docs 6.3: security headers and a rate limit on every route (entrypoint-level, cannot be forgotten)
+        middlewares:
+          - traefik-public-security-headers@kubernetescrd
+          - traefik-public-rate-limit@kubernetescrd
+  tlsOptions:
+    default:
+      minVersion: VersionTLS12
+      sniStrict: true
+  tlsStore:
+    default:
+      defaultCertificate:
+        secretName: wildcard-home-daandewilde-be-tls
+  service:
+    spec:
+      type: LoadBalancer
+      externalTrafficPolicy: Local
+    annotations:
+      lbipam.cilium.io/ips: "192.168.4.60" # rehearsal; .30 at cutover (docs 11.3)
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {memory: 256Mi}
+
+  accessLog:
+    enabled: true
+    format: json
+    fields:
+      headers:
+        defaultMode: keep
+
+  # Plugins as in the old k3s config (apps/traefik-config). The chart mounts its own plugin storage.
+  # [verify] docs 6.6: plugins are downloaded at startup, so the pod needs that one egress.
+  experimental:
+    plugins:
+      bouncer:
+        moduleName: github.com/maxlerebourg/crowdsec-bouncer-traefik-plugin
+        version: v1.4.5
+      traefik-oidc-auth:
+        moduleName: github.com/sevensolutions/traefik-oidc-auth
+        version: v0.20.0
+
+  # Trusted proxies for X-Forwarded-For: private ranges only (Cloudflare ranges dropped, docs 6.1).
+  # With externalTrafficPolicy Local the client IP arrives directly.
+  additionalArguments:
+    - "--entryPoints.websecure.forwardedHeaders.trustedIPs=10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+
+  # SealedSecret `crowdsec-bouncer-key` (key BOUNCER_KEY_traefik) is sealed for THIS namespace, see README.
+  # optional: the pod starts without it; the bouncer then fails closed (docs 6.3).
+  deployment:
+    additionalVolumes:
+      - name: crowdsec-bouncer-key
+        secret:
+          secretName: crowdsec-bouncer-key
+          optional: true
+  additionalVolumeMounts:
+    - name: crowdsec-bouncer-key
+      mountPath: /etc/traefik/crowdsec
+      readOnly: true

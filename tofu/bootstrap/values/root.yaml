@@ -1,0 +1,16 @@
+# The root Application: ArgoCD syncs gitops/root (ApplicationSet + self-management) from here on.
+applications:
+  root:
+    namespace: argocd
+    project: default
+    source:
+      repoURL: https://github.com/DeWildeDaan/homelab
+      targetRevision: main
+      path: gitops/root
+    destination:
+      server: https://kubernetes.default.svc
+      namespace: argocd
+    syncPolicy:
+      automated:
+        prune: true
+        selfHeal: true

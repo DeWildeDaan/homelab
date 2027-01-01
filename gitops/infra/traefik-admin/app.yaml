@@ -1,0 +1,6 @@
+name: traefik-admin
+namespace: traefik-admin
+wave: 0
+project: infra
+enforce: restricted
+skipCrds: true # CRDs come from traefik-crds (two releases cannot own them)

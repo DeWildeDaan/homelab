@@ -1,11 +1,12 @@
 ingress:
-  enabled: false # turn on once Traefik (wave 2) exists
-  host: argocd.home.daandewilde.be # TODO docs 6.5: move to *.adm.home (Pocket ID client callback must follow)
-  middlewares: [] # old cluster: crowdsec-bouncer in kube-system; set to the new Traefik's namespace
+  enabled: true # admin door (traefik-admin, wave 0). Pocket ID client callback must become https://argocd.adm.home.daandewilde.be/auth/callback (docs 6.5)
+  host: argocd.adm.home.daandewilde.be
+  middlewares:
+    - {name: crowdsec-bouncer, namespace: traefik-admin}
 
 argo-cd:
   global:
-    domain: argocd.home.daandewilde.be
+    domain: argocd.adm.home.daandewilde.be
 
   configs:
     secret:
@@ -79,7 +80,7 @@ argo-cd:
           - aquasecurity.github.io
           kinds:
           - '*'
-      url: https://argocd.home.daandewilde.be
+      url: https://argocd.adm.home.daandewilde.be
 
       oidc.config: |
         name: PocketID
@@ -101,10 +102,13 @@ argo-cd:
         g, mcp, role:mcp
 
   controller:
+    resources: {requests: {cpu: 100m, memory: 512Mi}, limits: {memory: 1Gi}}
     replicas: 2
   applicationSet:
+    resources: {requests: {cpu: 25m, memory: 64Mi}, limits: {memory: 256Mi}}
     replicas: 2
   server:
+    resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {memory: 512Mi}}
     replicas: 2
     extensions:
       enabled: true
@@ -119,7 +123,14 @@ argo-cd:
           env:
             - name: EXTENSION_URL
               value: https://github.com/argoproj-labs/rollout-extension/releases/download/v0.4.1/extension.tar
+  repoServer:
+    resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {memory: 512Mi}}
+  dex:
+    resources: {requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 128Mi}}
+  notifications:
+    resources: {requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 128Mi}}
   redis:
+    resources: {requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 128Mi}}
     serviceAccount:
       create: true
       automountServiceAccountToken: false

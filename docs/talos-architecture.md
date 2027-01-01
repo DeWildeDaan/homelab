@@ -277,7 +277,7 @@ The public Traefik is the one pod the whole internet talks to. If a bug in it is
 2. **Separate admin certificate** (6.5): the public Traefik holds only the `*.home` wildcard.
 3. **Two Traefik Deployments** (`traefik-public` on `.30`, `traefik-admin` on `.31`, plus the syslog UDP/TCP listener on the admin one), each with its own ServiceAccount and ingress class. Both are LoadBalancer Services through Cilium LB-IPAM and L2 announcements, which already supports two IPs. Where the chart allows it, restrict each instance's RBAC and namespaces to its own door so the public one cannot read admin Secrets **[verify]**.
 4. **Egress allow-list for the public Traefik** (Cilium policy): only the public apps' namespaces, kube-dns, the CrowdSec LAPI and the Pocket ID forward-auth endpoint; nothing toward admin namespaces, the LAN or the internet. **[verify]** whether the CrowdSec bouncer plugin is downloaded at Traefik startup; if so, ship it as a `localPlugin` (or allow that single egress at startup) so the allow-list does not break the pod.
-Both Traefiks are deployed in wave 2 (8.3).
+Both Traefiks are deployed in wave 0 (8.3), with the CRDs in their own `traefik-crds` app.
 
 ## 7. DNS
 
@@ -299,12 +299,12 @@ at the private admin IP. Consequences to handle:
 2. `tofu/bootstrap`: Helm-install **Cilium** (required for nodes to become Ready), then **ArgoCD**, then one root
    Application/ApplicationSet pointing at this repo.
 3. ArgoCD takes over: it syncs `apps/infra/cilium` and `apps/infra/argocd` (same values as tofu used) and then everything else.
-4. **Hand-off:** after step 3, remove the Cilium and ArgoCD `helm_release` resources from tofu state
-   (`tofu state rm`) or mark them `ignore_changes = all`. Otherwise the next `tofu apply` fights ArgoCD over the same objects.
+4. **Hand-off (decided 2027-01-01):** the Cilium, ArgoCD and `root` `helm_release` resources use `lifecycle { ignore_changes = all }` and stay in tofu state. Tofu installs a minimal Cilium and ArgoCD once (`tofu/bootstrap/values/`); the full definitions live in `gitops/infra/{cilium,argocd}` and ArgoCD applies them over the same releases.
 
 ### 8.2 Layout **[proposed]**
 ```
-apps/
+gitops/             # (was `apps/`: the k3s-era `apps/` folder is left untouched until cutover)
+  root/             # ApplicationSet, AppProjects, ArgoCD self-management (applied by tofu/bootstrap's root Application)
   infra/<name>/       # platform: cilium, argocd, sealed-secrets, cert-manager, longhorn, nfs-storage,
                       #           kyverno, traefik, crowdsec, cnpg, redis-operator, ...
   workloads/<name>/   # user-facing: immich, paperless, servarr, vaultwarden, ...
@@ -327,14 +327,13 @@ Proposed waves:
 
 | Wave | Contents |
 |---|---|
-| 0 foundation | cilium, sealed-secrets |
-| 1 platform | cert-manager, longhorn, nfs-storage |
-| 2 policy + issuers | cert-manager issuers/wildcards (`*.home`, `*.adm.home`), infra-owned network policies (default-deny plus per-app allows, 4.1), admission policies (ValidatingAdmissionPolicy; Kyverno only for what VAP cannot do, e.g. `verifyImages`, with its own namespace excluded so a down Kyverno cannot block its own recovery) |
-| 3 edge + operators | traefik-public, traefik-admin, crowdsec, cnpg, redis-operator (start under default-deny) |
-| 4 identity | pocketid (admin door only until its data is restored, see restore-before-route below) |
-| 5 workloads | everything in `gitops/workloads`. A stuck app here blocks no other wave; it is the last step. |
+| 0 foundation + edge | cilium, sealed-secrets, cert-manager, traefik-crds, traefik-public, traefik-admin. The doors come up first: every UI and OIDC login path (ArgoCD, Hubble, Longhorn) goes through them. Traefik starts on its default certificate and picks up the wildcards once wave 1 issues them. |
+| 1 storage + issuers | longhorn, nfs-storage, cert-manager issuers/wildcards (`*.home` in `traefik-public`, `*.adm.home` in `traefik-admin`) |
+| 2 policies + security | infra-owned network policies (default-deny plus per-app allows, 4.1), admission policies (ValidatingAdmissionPolicy; Kyverno only for what VAP cannot do, e.g. `verifyImages`, with its own namespace excluded so a down Kyverno cannot block its own recovery), crowdsec (the bouncer is fail-closed, so the LAPI must be up before any route is used), cnpg, redis-operator |
+| 3 identity | pocketid (admin door only until its data is restored, see restore-before-route below). Needs storage (wave 1), Traefik (0) and crowdsec (2). |
+| 4 workloads | everything in `gitops/workloads`. A stuck app here blocks no other wave. |
 
-Order rationale (2027-01-01): cert-manager needs the Cloudflare token from a SealedSecret, so it follows sealed-secrets; storage and certificates do not depend on each other; the network policy app must exist before any workload but after cilium and storage, so it cannot block their start.
+Order rationale (2027-01-01): waves only order *syncing* of apps in the ApplicationSet. ArgoCD itself is outside it (root Application), so its UI login depends at runtime on the whole chain Traefik admin, crowdsec, storage, Pocket ID (waves 0 to 3) and on the restored Sealed Secrets key. Until wave 3 is Healthy there is no OIDC login: use `kubectl` (break-glass, 8.4), or keep `admin.enabled: true` during the migration and turn it off in git afterwards. cert-manager needs the Cloudflare token from a SealedSecret (same wave, SealedSecret is applied as soon as its controller runs). Two Traefik releases cannot both own the CRDs, so `traefik-crds` is its own app and the two doors set `skipCrds: true` in `app.yaml`. The network policy app comes after storage so it cannot block Longhorn's start, and before identity and workloads.
 
 Stateful apps that need a Longhorn restore stay excluded until their restored PV exists (restore script
 `scripts/gen-longhorn-restore.sh`, DB imports from `dump-dbs.sh` output).
