@@ -246,3 +246,7 @@ Created `gitops/infra/pocketid` (wave 3, ns `pocketid`, `door: public`, chart `p
 - **Restore-before-route:** the IngressRoute is behind `publicRoute.enabled`, default **false**. Apply the Longhorn restore first, check the data with `kubectl -n pocketid port-forward svc/pocketid-pocket-id 8080:80`, then set it to true in a later commit. Caveat: passkeys are bound to the host in `APP_URL`/`host` (`auth.home...`), so login only works on that name, not through the port-forward; the port-forward only proves the data (users/clients exist).
 - `network-policies`: `pocketid` added to `enforcedNamespaces` with an allow policy (ingress 1411 from both Traefik doors only).
 - Not verified: chart render and server dry run only. If the restore was not applied before the first sync, the PVC is provisioned empty and Pocket ID shows first-run setup (nothing is routed, so nobody can reach it).
+
+### Deadlock: pocketid policy in wave 2 (2027-01-01, claude)
+
+Adding `pocketid` to `network-policies` (wave 2) made that app OutOfSync: its `CiliumNetworkPolicy` needs namespace `pocketid`, which the wave 3 app creates. Wave 2 never finished, wave 3 never started, `root` stayed Progressing. Fix: `pocketid` removed from `enforcedNamespaces` (policy file kept). Rule: a namespace can only be enforced by a wave 2 policy if an app of wave 2 or earlier creates it; for wave 3/4 namespaces, enforce after the app exists (or move the policy into the app's own wave, which docs 4.1 forbids for workloads).

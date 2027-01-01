@@ -11,7 +11,8 @@ enforcedNamespaces:
   - crowdsec
   - cnpg-system
   - redis-operator
-  - pocketid
+  # pocketid: policy written (templates/pocketid.yaml) but its namespace is created in wave 3, so enforce it
+  # only AFTER pocketid is Healthy, or wave 2 never finishes (learned 2027-01-01)
   # written, not yet enforced (a mistake here locks the GitOps loop or the storage):
   # - argocd
   # - longhorn
