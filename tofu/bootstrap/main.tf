@@ -20,7 +20,7 @@ resource "helm_release" "argocd" {
   create_namespace = true
   repository       = "https://argoproj.github.io/argo-helm"
   chart            = "argo-cd"
-  version          = "10.20.14"
+  version          = "10.21.2"
   values           = [file("${path.module}/values/argocd.yaml")]
   timeout          = 600
 
