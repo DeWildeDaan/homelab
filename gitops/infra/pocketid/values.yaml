@@ -19,9 +19,13 @@ pocket-id:
     resources:
       requests: {cpu: 50m, memory: 64Mi}
       limits: {memory: 256Mi}
+    # The image starts as root, chowns /app/data, then su-exec's to uid 1000, so it needs these four
+    # capabilities; `drop: [ALL]` alone broke it. runAsNonRoot stays unset for that reason (baseline enforce).
     securityContext:
       allowPrivilegeEscalation: false
-      capabilities: {drop: [ALL]}
+      capabilities:
+        drop: [ALL]
+        add: [CHOWN, DAC_OVERRIDE, SETUID, SETGID]
       seccompProfile: {type: RuntimeDefault}
 
   persistence:

@@ -250,3 +250,7 @@ Created `gitops/infra/pocketid` (wave 3, ns `pocketid`, `door: public`, chart `p
 ### Deadlock: pocketid policy in wave 2 (2027-01-01, claude)
 
 Adding `pocketid` to `network-policies` (wave 2) made that app OutOfSync: its `CiliumNetworkPolicy` needs namespace `pocketid`, which the wave 3 app creates. Wave 2 never finished, wave 3 never started, `root` stayed Progressing. Fix: `pocketid` removed from `enforcedNamespaces` (policy file kept). Rule: a namespace can only be enforced by a wave 2 policy if an app of wave 2 or earlier creates it; for wave 3/4 namespaces, enforce after the app exists (or move the policy into the app's own wave, which docs 4.1 forbids for workloads).
+
+### pocketid crash: capabilities (2027-01-01, claude)
+
+After the restore bound, the pod failed with `find: /app/data/...: Permission denied` and `su-exec: setgroups(1000): Operation not permitted`. Cause: my securityContext `drop: [ALL]`; the image entrypoint runs as root, chowns `/app/data` and drops to uid 1000 with su-exec. Fix: `add: [CHOWN, DAC_OVERRIDE, SETUID, SETGID]` (not verified on the cluster until pushed; if `find` still fails, FOWNER may also be needed). Same trap applies to other images with a root entrypoint: check the entrypoint before dropping ALL.
