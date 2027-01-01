@@ -1,0 +1,16 @@
+# Copy to terraform.tfvars (git-ignored) and fill in. Start with c3 only; add c1/c2 later.
+datastore_vm = "local-lvm"   # storage for the VM disks
+
+nodes = {
+  c3 = {
+    proxmox_node = "pve3"
+    vm_id        = 123
+    mac          = "BC:24:11:00:00:23" # pick one; reserve 192.168.4.23 for it on the router
+    ip           = "192.168.4.23"
+  }
+}
+
+# iGPU passthrough test (section 5). On the Proxmox host: lspci -nnv -s 00:02.0 ; ls /sys/kernel/iommu_groups/*/devices | grep 00:02.0
+# The host also needs intel_iommu=on, vfio modules and the iGPU bound to vfio-pci (docs section 5); this code does not do that.
+# igpu = { device_id = "8086:5912", subsystem_id = "xxxx:xxxx", iommu_group = 0 }
+# igpu_nodes = ["c3"]

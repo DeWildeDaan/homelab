@@ -1,0 +1,19 @@
+# Applied once by hand after the ArgoCD install (its CRD must exist first):
+#   kubectl apply -f tofu/bootstrap/root-app.yaml
+# gitops/infra/argocd then takes over this same object.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/DeWildeDaan/homelab
+    targetRevision: main
+    path: gitops/root
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}

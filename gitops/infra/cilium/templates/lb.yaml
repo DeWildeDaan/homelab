@@ -1,0 +1,24 @@
+# The CRDs are created by the operator at runtime, so skip the dry run on the first sync.
+apiVersion: cilium.io/v2
+kind: CiliumLoadBalancerIPPool
+metadata:
+  name: lan
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  blocks:
+    - start: {{ .Values.pool.start | quote }}
+      stop: {{ .Values.pool.stop | quote }}
+---
+apiVersion: cilium.io/v2alpha1
+kind: CiliumL2AnnouncementPolicy
+metadata:
+  name: lan
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  loadBalancerIPs: true
+  interfaces:
+    {{- toYaml .Values.l2.interfaces | nindent 4 }}

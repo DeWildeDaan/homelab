@@ -1,0 +1,42 @@
+# One app.yaml per app: {name, namespace, wave}. RollingSync syncs wave by wave (docs 8.3).
+# RollingSync turns auto-sync off on the generated Applications; the controller syncs them.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: apps
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/DeWildeDaan/homelab
+        revision: main
+        files:
+          - path: gitops/*/*/app.yaml
+  strategy:
+    type: RollingSync
+    rollingSync:
+      steps:
+        - matchExpressions: [{key: wave, operator: In, values: ["0"]}] # foundation
+        - matchExpressions: [{key: wave, operator: In, values: ["1"]}] # platform
+        - matchExpressions: [{key: wave, operator: In, values: ["2"]}] # policy + issuers
+        - matchExpressions: [{key: wave, operator: In, values: ["3"]}] # edge + operators
+        - matchExpressions: [{key: wave, operator: In, values: ["4"]}] # identity
+        - matchExpressions: [{key: wave, operator: In, values: ["5"]}] # workloads
+  template:
+    metadata:
+      name: "{{ .name }}"
+      labels:
+        wave: '{{ .wave | toString }}'
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/DeWildeDaan/homelab
+        targetRevision: main
+        path: "{{ .path.path }}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{ .namespace }}"
+      syncPolicy:
+        syncOptions: [CreateNamespace=true, ServerSideApply=true]

@@ -1,9 +1,11 @@
 # Local .terraform directories
 .terraform/
 
-# Encrypted state IS committed (see ADR-003 in README.md).
-# OpenTofu native AES-GCM encryption keeps the contents opaque without the
-# TF_ENCRYPTION_PASSPHRASE, so terraform.tfstate files are intentionally tracked.
+# State and plans NEVER live in this public repo (R1): encrypted state is committed
+# to the private homelab-state repo (docs/talos-architecture.md, section 2.2).
+*.tfstate
+*.tfstate.*
+*.tfplan
 
 # Crash log files
 crash.log

@@ -1,0 +1,47 @@
+pool:
+  # rehearsal range; switch to .30-.50 at cutover (docs 11.3)
+  start: 192.168.4.60
+  stop: 192.168.4.70
+l2:
+  interfaces: ["^eth0$"]
+
+cilium:
+  ipam:
+    mode: kubernetes
+  kubeProxyReplacement: true
+  k8sServiceHost: localhost
+  k8sServicePort: 7445
+  k8sClientRateLimit: {qps: 50, burst: 100}
+
+  routingMode: native
+  ipv4NativeRoutingCIDR: 10.244.0.0/16
+  autoDirectNodeRoutes: true
+  bpf:
+    hostLegacyRouting: true
+
+  l2announcements:
+    enabled: true
+  externalIPs:
+    enabled: false
+
+  # WireGuard is off for now
+  # encryption: {enabled: true, type: wireguard, nodeEncryption: true}
+
+  cgroup:
+    autoMount:
+      enabled: false
+    hostRoot: /sys/fs/cgroup
+  securityContext:
+    capabilities:
+      ciliumAgent: [CHOWN, KILL, NET_ADMIN, NET_RAW, IPC_LOCK, SYS_ADMIN, SYS_RESOURCE, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+      cleanCiliumState: [NET_ADMIN, SYS_ADMIN, SYS_RESOURCE]
+
+  operator:
+    replicas: 1 # raise to 2 once all three nodes run
+
+  hubble:
+    enabled: true
+    relay:
+      enabled: true
+    ui:
+      enabled: true

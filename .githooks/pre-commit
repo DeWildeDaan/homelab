@@ -1,0 +1,4 @@
+#!/bin/sh
+# Public repo: no OpenTofu state or plan files, ever (R1).
+bad=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.(tfstate(\.[^/]*)?|tfplan)$')
+[ -z "$bad" ] || { echo "refusing to commit state/plan files to the public repo:" >&2; echo "$bad" >&2; exit 1; }

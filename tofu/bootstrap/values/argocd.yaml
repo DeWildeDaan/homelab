@@ -1,0 +1,4 @@
+# Minimal: ArgoCD only. The full definition is gitops/infra/argocd; the root Application is root-app.yaml.
+configs:
+  params:
+    applicationsetcontroller.enable.progressive.syncs: true # RollingSync
