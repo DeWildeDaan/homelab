@@ -1,5 +1,4 @@
 {{- if has "crowdsec" .Values.enforcedNamespaces }}
-# LAPI 8080 and AppSec 7422 are used by the Traefik doors. Everything else stays in the namespace.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata: {name: crowdsec, namespace: crowdsec}
