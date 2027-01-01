@@ -1,0 +1,167 @@
+crowdsec:
+  container_runtime: containerd
+
+  image:
+    repository: ghcr.io/crowdsecurity/crowdsec
+    tag: "v1.8.3"
+
+  # ────────────────────────────────────────────────
+  # LAPI — central API, stores decisions
+  # ────────────────────────────────────────────────
+  lapi:
+    replicas: 2
+
+    env:
+      - name: BOUNCER_KEY_traefik
+        valueFrom:
+          secretKeyRef:
+            name: crowdsec-keys
+            key: BOUNCER_KEY_traefik
+      - name: ENROLL_KEY
+        valueFrom:
+          secretKeyRef:
+            name: crowdsec-keys
+            key: ENROLL_KEY
+      - name: ENROLL_INSTANCE_NAME
+        value: 'homelab-k8s-cluster'
+      - name: ENROLL_TAGS
+        value: 'k8s homelab'
+
+    persistentVolume:
+      data:
+        enabled: true
+        storageClassName: longhorn
+        accessModes:
+          - ReadWriteMany
+      config:
+        enabled: true
+        storageClassName: longhorn
+        accessModes:
+          - ReadWriteMany
+
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 256Mi
+
+    service:
+      type: ClusterIP
+      port: 8080
+
+  # ────────────────────────────────────────────────
+  # Agent — DaemonSet, reads node logs
+  # ────────────────────────────────────────────────
+  agent:
+    hostVarLog: true
+    additionalAcquisition:
+      - source: file
+        filenames:
+          - /var/log/pods/traefik-public_traefik-public-*_*/traefik/*.log
+        labels:
+          type: traefik
+      - source: file
+        filenames:
+          - /var/log/pods/traefik-admin_traefik-admin-*_*/traefik/*.log
+        labels:
+          type: traefik
+      - source: file
+        filenames:
+          - /var/log/pods/vaultwarden_vaultwarden-*_*/*/*.log
+        labels:
+          type: vaultwarden
+      - source: file
+        filenames:
+          - /var/log/pods/servarr_jellyfin-*_*/*/*.log
+        labels:
+          type: jellyfin
+
+    env:
+      - name: COLLECTIONS
+        value: "crowdsecurity/linux crowdsecurity/traefik crowdsecurity/http-cve crowdsecurity/base-http-scenarios Dominic-Wagner/vaultwarden LePresidente/jellyfin"
+
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 200m
+        memory: 128Mi
+
+  # ────────────────────────────────────────────────
+  # Global config — allow agent and bouncer CIDRs
+  # ────────────────────────────────────────────────
+  config:
+    # Private sources are never internet attackers (externalTrafficPolicy: Local keeps real
+    # client IPs), so the LAN, the router (hairpin NAT source) and the VPN range cannot be banned.
+    parsers:
+      s02-enrich:
+        homelab-whitelist.yaml: |
+          name: homelab/whitelist
+          description: "Never ban private ranges (LAN, router hairpin, VPN)"
+          whitelist:
+            reason: "private range"
+            cidr:
+              - "10.0.0.0/8"
+              - "172.16.0.0/12"
+              - "192.168.0.0/16"
+    config.yaml.local: |
+      api:
+        server:
+          auto_registration:
+            enabled: true
+            token: "${REGISTRATION_TOKEN}"
+            allowed_ranges:
+              - "127.0.0.1/32"
+              - "10.0.0.0/8"
+              - "172.16.0.0/12"
+              - "192.168.0.0/16"
+
+  # ────────────────────────────────────────────────
+  # AppSec — WAF component (NEW)
+  # ────────────────────────────────────────────────
+  appsec:
+    enabled: true
+
+    replicas: 2
+    podAnnotations:
+      crowdsec.io/custom-appsec-config-version: "5"
+
+    acquisitions:
+      - source: appsec
+        listen_addr: "0.0.0.0:7422"
+        path: /
+        appsec_configs:
+          - crowdsecurity/appsec-default
+          - crowdsecurity/crs
+          - custom/jellyfin-exceptions
+          - custom/seerr-exceptions
+        labels:
+          type: appsec
+
+    env:
+      - name: COLLECTIONS
+        value: >-
+          crowdsecurity/appsec-virtual-patching
+          crowdsecurity/appsec-crs
+          crowdsecurity/appsec-generic-rules
+
+    extraVolumes:
+      - name: crowdsec-appsec-custom-config
+        configMap:
+          name: crowdsec-appsec-custom-config
+
+    extraVolumeMounts:
+      - name: crowdsec-appsec-custom-config
+        mountPath: /etc/crowdsec/appsec-configs/custom/
+        readOnly: true
+
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 256Mi

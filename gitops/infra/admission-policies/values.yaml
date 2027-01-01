@@ -1,0 +1,2 @@
+adminHostSuffix: .adm.home.daandewilde.be
+privilegedNamespaces: [kube-system, longhorn, crowdsec, servarr]

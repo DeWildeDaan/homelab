@@ -1,0 +1,16 @@
+{{- if has "argocd" .Values.enforcedNamespaces }}
+# ArgoCD talks to the API server, git (internet, baseline) and itself. The UI comes in from the admin door only.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata: {name: argocd, namespace: argocd}
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEndpoints: [{}]
+    - fromEndpoints:
+        - matchLabels: {k8s:io.kubernetes.pod.namespace: traefik-admin}
+      toPorts: [{ports: [{port: "8080", protocol: TCP}]}]
+  egress:
+    - toEndpoints: [{}]
+    - toEntities: [kube-apiserver]
+{{- end }}

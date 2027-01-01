@@ -1,0 +1,19 @@
+{{- if has "cnpg-system" .Values.enforcedNamespaces }}
+# The operator talks to every PostgreSQL pod it manages (status 8000, SQL 5432). The per-database
+# ingress rule lives in that workload's own policy file.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata: {name: cnpg-system, namespace: cnpg-system}
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEntities: [kube-apiserver]
+      toPorts: [{ports: [{port: "9443", protocol: TCP}]}]
+  egress:
+    - toEntities: [kube-apiserver]
+    - toEndpoints:
+        - matchExpressions:
+            - {key: k8s:io.kubernetes.pod.namespace, operator: Exists}
+            - {key: cnpg.io/cluster, operator: Exists}
+      toPorts: [{ports: [{port: "8000", protocol: TCP}, {port: "5432", protocol: TCP}]}]
+{{- end }}

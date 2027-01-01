@@ -1,0 +1,4 @@
+name: admission-policies
+namespace: admission-policies
+wave: 2
+project: infra

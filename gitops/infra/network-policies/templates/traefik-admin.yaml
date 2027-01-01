@@ -1,0 +1,40 @@
+{{- if has "traefik-admin" .Values.enforcedNamespaces }}
+# Docs 6.6: admin door reaches only its own door's namespaces, the CrowdSec LAPI/AppSec, Pocket ID, DNS
+# (baseline) and the API server. Internet egress is limited to 443: the CrowdSec and OIDC plugins are
+# downloaded from GitHub at startup and the OIDC issuer is the public hostname. Tighten to FQDNs later.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata: {name: traefik-admin, namespace: traefik-admin}
+spec:
+  endpointSelector: {}
+  ingress:
+    # LB traffic arrives as world (LAN clients, internet) or via the node (L2 announcement)
+    - fromEntities: [world, host, remote-node]
+      toPorts: [{ports: [{port: "8000", protocol: TCP}, {port: "8443", protocol: TCP}, {port: "5514", protocol: UDP}, {port: "5515", protocol: TCP}]}]
+  egress:
+    - toEntities: [kube-apiserver]
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: crowdsec
+      toPorts: [{ports: [{port: "8080", protocol: TCP}, {port: "7422", protocol: TCP}]}]
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.cilium.k8s.namespace.labels.homelab.io/door: admin
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argocd
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: longhorn
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: hubble-ui
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: pocketid
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except: {{ .Values.privateRanges | toJson }}
+      toPorts: [{ports: [{port: "443", protocol: TCP}]}]
+{{- end }}

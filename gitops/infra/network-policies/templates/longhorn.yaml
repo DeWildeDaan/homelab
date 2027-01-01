@@ -1,0 +1,21 @@
+{{- if has "longhorn" .Values.enforcedNamespaces }}
+# Manager, instance managers, CSI sidecars and share-managers all live in this namespace and talk to each
+# other on many dynamic ports, so the namespace is open internally. Kubelet/CSI traffic arrives from the host.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata: {name: longhorn, namespace: longhorn}
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEndpoints: [{}]
+    - fromEntities: [host, remote-node, kube-apiserver]
+    - fromEndpoints:
+        - matchLabels: {k8s:io.kubernetes.pod.namespace: traefik-admin}
+      toPorts: [{ports: [{port: "8000", protocol: TCP}]}]
+  egress:
+    - toEndpoints: [{}]
+    - toEntities: [kube-apiserver, host, remote-node]
+    # backup target
+    - toCIDR: [{{ .Values.nas }}]
+      toPorts: [{ports: [{port: "2049", protocol: TCP}]}]
+{{- end }}

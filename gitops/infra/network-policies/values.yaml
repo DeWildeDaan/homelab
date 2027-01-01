@@ -1,0 +1,27 @@
+# A namespace is enforced when it is listed here: the default-deny baseline selects it AND its
+# per-app allow policy (templates/<app>.yaml) is rendered. Add a namespace only after its allow
+# policy was checked in Hubble (`hubble observe --namespace <ns> --verdict DROPPED`).
+# kube-system is never listed: Cilium, CoreDNS, Hubble and the Talos static pods live there.
+enforcedNamespaces:
+  - cert-manager
+  - sealed-secrets
+  - nfs-storage
+  - traefik-public
+  - traefik-admin
+  - crowdsec
+  - crowdsec-ui
+  - cnpg-system
+  - redis-operator
+  # written, not yet enforced (a mistake here locks the GitOps loop or the storage):
+  # - argocd
+  # - longhorn
+
+nas: 192.168.4.10/32
+
+privateRanges:
+  - 10.0.0.0/8
+  - 172.16.0.0/12
+  - 192.168.0.0/16
+  - 169.254.0.0/16
+  - 100.64.0.0/10
+  - 127.0.0.0/8

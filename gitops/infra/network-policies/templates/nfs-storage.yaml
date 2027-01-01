@@ -1,0 +1,12 @@
+{{- if has "nfs-storage" .Values.enforcedNamespaces }}
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata: {name: nfs-storage, namespace: nfs-storage}
+spec:
+  endpointSelector: {}
+  egress:
+    - toEntities: [kube-apiserver]
+    # the provisioner mounts the export itself to create the per-PVC directories
+    - toCIDR: [{{ .Values.nas }}]
+      toPorts: [{ports: [{port: "2049", protocol: TCP}]}]
+{{- end }}

@@ -1,0 +1,5 @@
+name: crowdsec-ui
+namespace: crowdsec-ui
+wave: 2
+project: infra
+door: admin

@@ -1,0 +1,14 @@
+{{- if has "redis-operator" .Values.enforcedNamespaces }}
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata: {name: redis-operator, namespace: redis-operator}
+spec:
+  endpointSelector: {}
+  egress:
+    - toEntities: [kube-apiserver]
+    - toEndpoints:
+        - matchExpressions:
+            - {key: k8s:io.kubernetes.pod.namespace, operator: Exists}
+            - {key: redis_setup_type, operator: Exists}
+      toPorts: [{ports: [{port: "6379", protocol: TCP}, {port: "26379", protocol: TCP}]}]
+{{- end }}

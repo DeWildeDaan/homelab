@@ -1,0 +1,4 @@
+name: redis-operator
+namespace: redis-operator
+wave: 2
+project: infra

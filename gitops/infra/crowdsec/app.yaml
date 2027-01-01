@@ -1,0 +1,6 @@
+name: crowdsec
+namespace: crowdsec
+wave: 2
+project: infra
+# exception (docs 9.2): the agent reads /var/log/pods through a hostPath and runs as root
+enforce: privileged

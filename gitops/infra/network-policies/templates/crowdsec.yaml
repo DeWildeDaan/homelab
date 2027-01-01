@@ -1,0 +1,19 @@
+{{- if has "crowdsec" .Values.enforcedNamespaces }}
+# LAPI 8080 and AppSec 7422 are used by the Traefik doors; the UI reads the LAPI. Everything else stays in the namespace.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata: {name: crowdsec, namespace: crowdsec}
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEndpoints: [{}]
+    - fromEndpoints:
+        - matchLabels: {k8s:io.kubernetes.pod.namespace: traefik-public}
+        - matchLabels: {k8s:io.kubernetes.pod.namespace: traefik-admin}
+      toPorts: [{ports: [{port: "8080", protocol: TCP}, {port: "7422", protocol: TCP}]}]
+    - fromEndpoints:
+        - matchLabels: {k8s:io.kubernetes.pod.namespace: crowdsec-ui}
+      toPorts: [{ports: [{port: "8080", protocol: TCP}]}]
+  egress:
+    - toEndpoints: [{}]
+{{- end }}

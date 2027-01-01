@@ -1,0 +1,5 @@
+name: cloudnative-pg
+namespace: cnpg-system
+wave: 2
+project: infra
+enforce: restricted

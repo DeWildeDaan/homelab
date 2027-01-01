@@ -1,0 +1,15 @@
+{{- if has "cert-manager" .Values.enforcedNamespaces }}
+# Internet egress (ACME, Cloudflare API, DNS-01 self-check on 1.1.1.1/9.9.9.9) comes from the baseline.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata: {name: cert-manager, namespace: cert-manager}
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEndpoints: [{}]
+    - fromEntities: [kube-apiserver]
+      toPorts: [{ports: [{port: "10250", protocol: TCP}]}]
+  egress:
+    - toEndpoints: [{}]
+    - toEntities: [kube-apiserver]
+{{- end }}

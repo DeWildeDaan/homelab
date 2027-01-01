@@ -1,0 +1,5 @@
+apiVersion: v2
+name: network-policies
+description: "Infra-owned Cilium policies (docs 4.1, 6.6), default deny plus per-app allows, one file per app"
+type: application
+version: 1.0.0

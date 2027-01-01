@@ -46,6 +46,10 @@ spec:
           jsonPointers: [/]
       syncPolicy:
         syncOptions: [CreateNamespace=true, ServerSideApply=true, RespectIgnoreDifferences=true]
+        # same-wave apps may need each other's namespace (network-policies needs crowdsec's): retry instead of failing the wave
+        retry:
+          limit: 10
+          backoff: {duration: 15s, factor: 2, maxDuration: 3m}
   templatePatch: |
     spec:
       syncPolicy:
@@ -54,8 +58,12 @@ spec:
             pod-security.kubernetes.io/enforce: {{ dig "enforce" "baseline" . }}
             pod-security.kubernetes.io/warn: restricted
             pod-security.kubernetes.io/audit: restricted
-    {{- if dig "skipCrds" false . }}
+    {{- if hasKey . "door" }}
+            homelab.io/door: {{ .door }}
+    {{- end }}
       source:
         helm:
+          skipTests: true
+    {{- if dig "skipCrds" false . }}
           skipCrds: true
     {{- end }}

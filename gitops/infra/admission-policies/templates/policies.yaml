@@ -1,0 +1,145 @@
+# All policies: Deny unless stated. A policy that matches nothing (CRD not installed) is harmless.
+# 1. IngressRoute: crowdsec-bouncer on every route (docs 6.3), door label + ingress class consistent
+#    with the host (docs 6.5), and the middleware comes from the same door's namespace.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: ingressroute-door
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [traefik.io]
+        apiVersions: ["*"]
+        operations: [CREATE, UPDATE]
+        resources: [ingressroutes]
+  variables:
+    - name: door
+      expression: "object.metadata.?labels['homelab.io/door'].orValue('')"
+  validations:
+    - expression: "variables.door in ['public', 'admin']"
+      message: "IngressRoute needs the label homelab.io/door=public|admin"
+    - expression: "object.metadata.?annotations['kubernetes.io/ingress.class'].orValue('') == 'traefik-' + variables.door"
+      message: "annotation kubernetes.io/ingress.class must be traefik-<door> (matching homelab.io/door)"
+    - expression: >-
+        object.spec.routes.all(r, r.match.contains('{{ .Values.adminHostSuffix }}') == (variables.door == 'admin'))
+      message: "hosts under {{ .Values.adminHostSuffix }} must be on the admin door and nothing else may be"
+    - expression: >-
+        object.spec.routes.all(r, r.?middlewares.orValue([]).exists(m, m.name == 'crowdsec-bouncer' && m.?namespace.orValue('') == 'traefik-' + variables.door))
+      message: "every route needs the crowdsec-bouncer middleware from namespace traefik-<door>"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: ingressroute-door
+spec:
+  policyName: ingressroute-door
+  validationActions: [Deny]
+---
+# 2. Every other Traefik CR must carry the door label (docs 6.6, each instance loads only its own).
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: traefik-cr-door-label
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [traefik.io]
+        apiVersions: ["*"]
+        operations: [CREATE, UPDATE]
+        resources: [middlewares, middlewaretcps, tlsstores, tlsoptions, ingressroutetcps, ingressrouteudps, serverstransports, serverstransporttcps, traefikservices]
+  validations:
+    - expression: "object.metadata.?labels['homelab.io/door'].orValue('') in ['public', 'admin']"
+      message: "Traefik resources need the label homelab.io/door=public|admin"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: traefik-cr-door-label
+spec:
+  policyName: traefik-cr-door-label
+  validationActions: [Deny]
+---
+# 3. Block `latest` and untagged images, no exceptions (docs 9.1).
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: images-tagged
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE]
+        resources: [pods]
+  variables:
+    - name: images
+      expression: >-
+        (object.spec.containers + object.spec.?initContainers.orValue([]) + object.spec.?ephemeralContainers.orValue([])).map(c, c.image)
+  validations:
+    - expression: "variables.images.all(i, i.contains('@sha256:') || (i.split('/')[size(i.split('/')) - 1].contains(':') && !i.endsWith(':latest')))"
+      message: "images must be pinned by tag or digest; `latest` and untagged images are not allowed"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: images-tagged
+spec:
+  policyName: images-tagged
+  validationActions: [Deny]
+---
+# 4. Digest pinning is the target (Renovate pinDigests, docs 9.1) but most upstream charts do not pin yet:
+#    warn + audit only. Flip to Deny once Renovate has pinned everything.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: images-digest
+spec:
+  failurePolicy: Ignore
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE]
+        resources: [pods]
+  validations:
+    - expression: >-
+        (object.spec.containers + object.spec.?initContainers.orValue([])).all(c, c.image.contains('@sha256:'))
+      message: "image is not pinned by digest"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: images-digest
+spec:
+  policyName: images-digest
+  validationActions: [Warn, Audit]
+---
+# 5. Only the documented exception namespaces may enforce `privileged` (docs 9.2).
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: privileged-namespaces
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [namespaces]
+  validations:
+    - expression: >-
+        object.metadata.?labels['pod-security.kubernetes.io/enforce'].orValue('baseline') != 'privileged'
+        || object.metadata.name in {{ .Values.privilegedNamespaces | toJson }}
+      message: "only the namespaces listed in the admission-policies values may enforce pod-security=privileged"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: privileged-namespaces
+spec:
+  policyName: privileged-namespaces
+  validationActions: [Deny]

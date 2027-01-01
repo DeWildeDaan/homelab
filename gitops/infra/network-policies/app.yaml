@@ -1,0 +1,4 @@
+name: network-policies
+namespace: network-policies
+wave: 2
+project: infra

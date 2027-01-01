@@ -1,0 +1,5 @@
+apiVersion: v2
+name: admission-policies
+description: "Native ValidatingAdmissionPolicies (docs 6.3, 6.5, 6.6, 9, 9.1), no Kyverno needed"
+type: application
+version: 1.0.0
