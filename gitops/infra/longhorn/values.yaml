@@ -1,0 +1,33 @@
+ingress:
+  host: longhorn.adm.home.daandewilde.be
+  admin: {namespace: traefik-admin}
+
+backup:
+  cron: "0 2 * * *"
+  retain: 5
+  concurrency: 5
+
+longhorn:
+  defaultSettings:
+    defaultDataPath: /var/mnt/longhorn
+    defaultReplicaCount: 3
+    storageMinimalAvailablePercentage: 10
+    nodeDownPodDeletionPolicy: delete-both-statefulset-and-deployment-pod
+
+  persistence:
+    defaultClass: false
+    defaultClassReplicaCount: 3
+
+  defaultBackupStore:
+    backupTarget: "nfs://192.168.4.10:/volume1/Backups-Longhorn"
+
+  preUpgradeChecker:
+    jobEnabled: false
+
+  ingress:
+    enabled: false
+
+  longhornManager:
+    resources: {requests: {cpu: 50m, memory: 256Mi}, limits: {memory: 1Gi}}
+  longhornUI:
+    resources: {requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 128Mi}}

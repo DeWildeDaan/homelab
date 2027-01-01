@@ -1,0 +1,21 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: longhorn-ui
+  namespace: {{ .Release.Namespace }}
+  labels:
+    homelab.io/door: admin
+  annotations:
+    kubernetes.io/ingress.class: traefik-admin
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  entryPoints: [websecure]
+  routes:
+    - match: Host(`{{ .Values.ingress.host }}`)
+      kind: Rule
+      middlewares:
+        - {name: crowdsec-bouncer, namespace: {{ .Values.ingress.admin.namespace }}}
+        - {name: pocket-id-admins, namespace: {{ .Values.ingress.admin.namespace }}}
+      services:
+        - {name: longhorn-frontend, port: 80}
+  tls: {}

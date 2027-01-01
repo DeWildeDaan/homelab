@@ -1,0 +1,14 @@
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: daily-backup
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  cron: {{ .Values.backup.cron | quote }}
+  task: backup
+  groups:
+    - default
+  retain: {{ .Values.backup.retain }}
+  concurrency: {{ .Values.backup.concurrency }}

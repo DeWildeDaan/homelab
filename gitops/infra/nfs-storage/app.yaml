@@ -1,0 +1,5 @@
+name: nfs-storage
+namespace: nfs-storage
+wave: 1
+project: infra
+enforce: restricted
