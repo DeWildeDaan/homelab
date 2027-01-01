@@ -1,0 +1,43 @@
+pocket-id:
+  host: "auth.home.daandewilde.be"
+  database:
+    provider: sqlite
+  timeZone: "Europe/Brussels"
+  trustProxy: true
+
+  secret:
+    create: false
+    name: "pocket-id-secret"
+
+  service:
+    type: ClusterIP
+
+  ingress:
+    enabled: false
+
+  pocketID:
+    resources:
+      requests: {cpu: 50m, memory: 64Mi}
+      limits: {memory: 256Mi}
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities: {drop: [ALL]}
+      seccompProfile: {type: RuntimeDefault}
+
+  persistence:
+    data:
+      enabled: true
+      size: 5Gi
+      storageClass: "longhorn"
+
+  config:
+    analyticsDisabled: true
+
+    core:
+      logJson: true
+      internalAppUrl: "https://auth.home.daandewilde.be"
+
+publicRoute:
+  enabled: false
+  host: auth.home.daandewilde.be
+  middlewaresNamespace: traefik-public

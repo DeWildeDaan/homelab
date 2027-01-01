@@ -11,6 +11,7 @@ enforcedNamespaces:
   - crowdsec
   - cnpg-system
   - redis-operator
+  - pocketid
   # written, not yet enforced (a mistake here locks the GitOps loop or the storage):
   # - argocd
   # - longhorn
