@@ -42,6 +42,6 @@ pocket-id:
       internalAppUrl: "https://auth.home.daandewilde.be"
 
 publicRoute:
-  enabled: false
+  enabled: true
   host: auth.home.daandewilde.be
   middlewaresNamespace: traefik-public
