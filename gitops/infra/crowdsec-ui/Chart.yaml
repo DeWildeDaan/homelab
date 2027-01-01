@@ -1,5 +1,0 @@
-apiVersion: v2
-name: crowdsec-web-ui
-description: CrowdSec Web UI
-type: application
-version: 1.0.0

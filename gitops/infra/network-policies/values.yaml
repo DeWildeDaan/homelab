@@ -9,7 +9,6 @@ enforcedNamespaces:
   - traefik-public
   - traefik-admin
   - crowdsec
-  - crowdsec-ui
   - cnpg-system
   - redis-operator
   # written, not yet enforced (a mistake here locks the GitOps loop or the storage):
